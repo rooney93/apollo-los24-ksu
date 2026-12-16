@@ -1,0 +1,67 @@
+name: Build Apollo LOS 24 KernelSU Next
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout workflow repo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
+      - name: Clone LineageOS 24.0 kernel and tools
+        run: |
+          git clone --depth=1 -b lineage-24.0 https://github.com kernel
+          mkdir -p clang
+          curl -L https://googlesource.com -o clang.tar.gz
+          tar -xzf clang.tar.gz -C clang && rm clang.tar.gz
+          git clone --depth=1 https://github.com AnyKernel3
+
+      - name: Integrate KernelSU Next (legacy) & Apply Manual Hooks
+        run: |
+          cd kernel
+          curl -LSs "https://githubusercontent.com" | bash -s legacy
+          python3 ../apply_hooks.py
+
+      - name: Configure and Compile Kernel
+        run: |
+          export PATH="$PWD/clang/bin:$PATH"
+          cd kernel
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
+            vendor/kona-perf_defconfig \
+            vendor/xiaomi/sm8250-common.config \
+            vendor/xiaomi/apollo.config
+          scripts/config --file out/.config \
+            -e CONFIG_KSU \
+            -e CONFIG_KSU_MANUAL_HOOK \
+            -d CONFIG_KSU_KPROBE_HOOKS
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          make -j$(nproc) O=out ARCH=arm64 \
+            CC=clang LLVM=1 LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image.gz dtb.img
+
+      - name: Package AnyKernel3 ZIP
+        run: |
+          cd AnyKernel3
+          rm -rf .git modules patch ramdisk README.md
+          sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
+          sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
+          sed -i 's|block=.*|block=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
+          sed -i 's/is_slot_device=0/is_slot_device=0/' anykernel.sh
+          cp ../kernel/out/arch/arm64/boot/Image.gz .
+          cp ../kernel/out/arch/arm64/boot/dtb.img ./dtb
+          zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
+
+      - name: Upload Kernel ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: KernelSU-Next-Apollo-LOS24
+          path: KernelSU-Next-Apollo-LOS24.zip
