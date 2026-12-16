@@ -1,3 +1,4 @@
+yaml
 name: Build Apollo LOS 24 KernelSU Next
 
 on:
@@ -65,3 +66,5 @@ jobs:
         with:
           name: KernelSU-Next-Apollo-LOS24
           path: KernelSU-Next-Apollo-LOS24.zip
+          path: KernelSU-Next-Apollo-LOS24.zip
+
