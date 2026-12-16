@@ -13,16 +13,12 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
-      - name: Clone LineageOS 24.0 kernel and tools
+      - name: Clone LineageOS 24.0 kernel and AnyKernel3
         run: |
           GH="https://github.com"
-          GOOG="https://googlesource.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          mkdir -p clang
-          curl -L "${GOOG}/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r510928.tar.gz" -o clang.tar.gz
-          tar -xzf clang.tar.gz -C clang && rm clang.tar.gz
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
       - name: Integrate KernelSU Next (legacy) & Apply Manual Hooks
@@ -34,7 +30,6 @@ jobs:
 
       - name: Configure and Compile Kernel
         run: |
-          export PATH="$PWD/clang/bin:$PATH"
           cd kernel
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             vendor/kona-perf_defconfig \
@@ -46,7 +41,7 @@ jobs:
             -d CONFIG_KSU_KPROBE_HOOKS
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
           make -j$(nproc) O=out ARCH=arm64 \
-            CC=clang LLVM=1 LLVM_IAS=1 \
+            LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             Image.gz dtb.img
