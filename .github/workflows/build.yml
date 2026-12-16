@@ -1,4 +1,3 @@
-yaml
 name: Build Apollo LOS 24 KernelSU Next
 
 on:
@@ -18,16 +17,19 @@ jobs:
 
       - name: Clone LineageOS 24.0 kernel and tools
         run: |
-          git clone --depth=1 -b lineage-24.0 https://github.com kernel
+          GH="https://github.com"
+          GOOG="https://googlesource.com"
+          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           mkdir -p clang
-          curl -L https://googlesource.com -o clang.tar.gz
+          curl -L "${GOOG}/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r510928.tar.gz" -o clang.tar.gz
           tar -xzf clang.tar.gz -C clang && rm clang.tar.gz
-          git clone --depth=1 https://github.com AnyKernel3
+          git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
       - name: Integrate KernelSU Next (legacy) & Apply Manual Hooks
         run: |
           cd kernel
-          curl -LSs "https://githubusercontent.com" | bash -s legacy
+          RAW="https://githubusercontent.com"
+          curl -LSs "${RAW}/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
@@ -66,5 +68,3 @@ jobs:
         with:
           name: KernelSU-Next-Apollo-LOS24
           path: KernelSU-Next-Apollo-LOS24.zip
-          path: KernelSU-Next-Apollo-LOS24.zip
-
