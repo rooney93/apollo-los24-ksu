@@ -19,13 +19,13 @@ jobs:
         run: |
           GH="https://github.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          git clone --depth=1 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone --depth=1 -b v3.4.0-legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
       - name: Integrate KernelSU Next (legacy) & Apply Manual Hooks
         run: |
           cd kernel
-          bash ../ksu_src/kernel/setup.sh legacy
+          bash ../ksu_src/kernel/setup.sh
           test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
           python3 ../apply_hooks.py
                     sed -n '200,230p' drivers/kernelsu/Kbuild
