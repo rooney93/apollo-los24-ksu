@@ -13,15 +13,18 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Clone KernelSU-Next default branch
+      - name: Clone KernelSU-Next legacy
         run: |
           GH="https://github.com"
-          git clone --depth=1 "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone --depth=1 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          ls -la ksu_src
 
       - name: Build Manager APK
         run: |
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          cd ksu_src/manager
+          GRADLE_DIR=$(find ksu_src -name "gradlew" -printf "%h\n" | head -n 1)
+          echo "Found Gradle in: $GRADLE_DIR"
+          cd "$GRADLE_DIR"
           chmod +x gradlew
           ./gradlew assembleRelease
 
@@ -29,4 +32,4 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: KernelSU-Next-Legacy-Manager
-          path: ksu_src/manager/app/build/outputs/apk/release/*.apk
+          path: ksu_src/**/build/outputs/apk/release/*.apk
