@@ -53,7 +53,7 @@ extern bool ksu_vfs_read_hook __read_mostly;
 extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr,
 \t\t\t       size_t *count_ptr, loff_t **pos);
 #endif""",
-    "ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)\n{",
+    "ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)\n{\n\tssize_t ret;",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 \tif (unlikely(ksu_vfs_read_hook))
 \t\tksu_handle_vfs_read(&file, &buf, &count, &pos);
@@ -66,7 +66,7 @@ patch_file(
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
 #endif""",
-    "int vfs_statx(int dfd, const char __user *filename, int flags,\n\t      struct kstat *stat, u32 request_mask)\n{",
+    "unsigned int lookup_flags = LOOKUP_FOLLOW | LOOKUP_AUTOMOUNT;",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 \tksu_handle_stat(&dfd, &filename, &flags);
 #endif"""
