@@ -1,13 +1,16 @@
 import pathlib
 
-def patch_file(path_str, decl_anchor, decl_code, call_anchor, call_code):
+def patch_file(path_str, decl_code, call_anchor, call_code):
     p = pathlib.Path(path_str)
     text = p.read_text()
     if "CONFIG_KSU_MANUAL_HOOK" in text:
         print(f"Already patched: {path_str}")
         return
-    assert decl_anchor in text, f"Decl anchor not found in {path_str}"
-    text = text.replace(decl_anchor, decl_code + "\n" + decl_anchor, 1)
+    # Deklaráció beszúrása az első #include sor után (mindig látható a fájlban)
+    lines = text.splitlines(keepends=True)
+    inc_idx = next(i for i, l in enumerate(lines) if l.startswith("#include"))
+    lines.insert(inc_idx + 1, "\n" + decl_code + "\n")
+    text = "".join(lines)
     assert call_anchor in text, f"Call anchor not found in {path_str}"
     text = text.replace(call_anchor, call_anchor + "\n" + call_code, 1)
     p.write_text(text)
@@ -15,7 +18,6 @@ def patch_file(path_str, decl_anchor, decl_code, call_anchor, call_code):
 
 patch_file(
     "fs/exec.c",
-    "static int do_execveat_common(int fd, struct filename *filename,",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern bool ksu_execveat_hook __read_mostly;
 extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
@@ -34,7 +36,6 @@ extern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 
 patch_file(
     "fs/open.c",
-    "SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
 \t\t\t\tint *mode, int *flags);
@@ -47,7 +48,6 @@ extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
 
 patch_file(
     "fs/read_write.c",
-    "ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern bool ksu_vfs_read_hook __read_mostly;
 extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr,
@@ -62,7 +62,6 @@ extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr,
 
 patch_file(
     "fs/stat.c",
-    "int vfs_statx(int dfd, const char __user *filename, int flags,",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
 #endif""",
@@ -74,7 +73,6 @@ extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *fla
 
 patch_file(
     "drivers/input/input.c",
-    "void input_event(struct input_dev *dev,",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern bool ksu_input_hook __read_mostly;
 extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
