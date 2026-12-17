@@ -13,10 +13,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Clone KernelSU-Next next
+      - name: Clone KernelSU-Next default branch
         run: |
           GH="https://github.com"
-          git clone --depth=1 -b next "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone --depth=1 "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
 
       - name: Build Manager APK
         run: |
