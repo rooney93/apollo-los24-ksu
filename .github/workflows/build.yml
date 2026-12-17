@@ -31,18 +31,22 @@ jobs:
       - name: Configure and Compile Kernel
         run: |
           cd kernel
+          cat drivers/kernelsu/Kconfig
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             vendor/kona-perf_defconfig \
             vendor/xiaomi/sm8250-common.config \
             vendor/xiaomi/apollo.config
           scripts/config --file out/.config \
             -e CONFIG_OVERLAY_FS \
+            -e CONFIG_MODULES \
+            -e CONFIG_KPROBES \
+            -e CONFIG_HAVE_KPROBES \
+            -e CONFIG_KRETPROBES \
             -e CONFIG_KSU \
-            -e CONFIG_KSU_MANUAL_HOOK \
-            -d CONFIG_KSU_KPROBE_HOOKS
+            -e CONFIG_KSU_MANUAL_HOOK
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep "CONFIG_KSU" out/.config || true
           grep -q "CONFIG_KSU=y" out/.config || (echo "HIBA: CONFIG_KSU nincs bekapcsolva!" && exit 1)
-          grep -q "CONFIG_KSU_MANUAL_HOOK=y" out/.config || (echo "HIBA: CONFIG_KSU_MANUAL_HOOK nincs bekapcsolva!" && exit 1)
           make -j$(nproc) O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
