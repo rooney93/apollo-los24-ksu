@@ -1,3 +1,4 @@
+
 import pathlib
 
 def patch_file(path_str, decl_code, call_anchor, call_code):
@@ -6,10 +7,11 @@ def patch_file(path_str, decl_code, call_anchor, call_code):
     if "CONFIG_KSU_MANUAL_HOOK" in text:
         print(f"Already patched: {path_str}")
         return
-    # Deklaráció beszúrása az első #include sor után (mindig látható a fájlban)
+    # Deklaráció beszúrása az UTOLSÓ #include sor után, így minden típus és makró (__read_mostly) él már
     lines = text.splitlines(keepends=True)
-    inc_idx = next(i for i, l in enumerate(lines) if l.startswith("#include"))
-    lines.insert(inc_idx + 1, "\n" + decl_code + "\n")
+    inc_indices = [i for i, l in enumerate(lines) if l.startswith("#include")]
+    last_inc = inc_indices[-1]
+    lines.insert(last_inc + 1, "\n" + decl_code + "\n")
     text = "".join(lines)
     assert call_anchor in text, f"Call anchor not found in {path_str}"
     text = text.replace(call_anchor, call_anchor + "\n" + call_code, 1)
@@ -19,6 +21,7 @@ def patch_file(path_str, decl_code, call_anchor, call_code):
 patch_file(
     "fs/exec.c",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
+struct filename;
 extern bool ksu_execveat_hook __read_mostly;
 extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
 \t\t\t       void *argv, void *envp, int *flags);
@@ -49,6 +52,7 @@ extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
 patch_file(
     "fs/read_write.c",
     """#ifdef CONFIG_KSU_MANUAL_HOOK
+struct file;
 extern bool ksu_vfs_read_hook __read_mostly;
 extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr,
 \t\t\t       size_t *count_ptr, loff_t **pos);
