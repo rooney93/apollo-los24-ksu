@@ -28,6 +28,7 @@ jobs:
           bash ../ksu_src/kernel/setup.sh legacy
           test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
           python3 ../apply_hooks.py
+                    sed -n '200,230p' drivers/kernelsu/Kbuild
 
       - name: Configure and Compile Kernel
         run: |
