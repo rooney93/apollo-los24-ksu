@@ -98,3 +98,16 @@ if "ksu_handle_setresuid" not in t_sys:
     t_sys = t_sys.replace(anchor_sys, "#ifdef CONFIG_KSU_MANUAL_HOOK\n\t(void)ksu_handle_setresuid(ruid, euid, suid);\n#endif\n\t" + anchor_sys, 1)
     p_sys.write_text(t_sys)
     print("Patched: kernel/sys.c")
+
+p_reb = pathlib.Path("kernel/reboot.c")
+t_reb = p_reb.read_text()
+if "ksu_handle_sys_reboot" not in t_reb:
+    lines = t_reb.splitlines(keepends=True)
+    last_inc = [i for i, l in enumerate(lines) if l.startswith("#include")][-1]
+    lines.insert(last_inc + 1, "\n#ifdef CONFIG_KSU_MANUAL_HOOK\nextern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);\n#endif\n")
+    t_reb = "".join(lines)
+    anchor_reb = "if ((magic1 != LINUX_REBOOT_MAGIC1)"
+    assert anchor_reb in t_reb, "Anchor not found in kernel/reboot.c"
+    t_reb = t_reb.replace(anchor_reb, "#ifdef CONFIG_KSU_MANUAL_HOOK\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif\n\t" + anchor_reb, 1)
+    p_reb.write_text(t_reb)
+    print("Patched: kernel/reboot.c")
