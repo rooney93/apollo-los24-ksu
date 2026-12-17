@@ -109,3 +109,26 @@ if "ksu_handle_sys_reboot" not in t_reb:
     lines.insert(magic_idx, "#ifdef CONFIG_KSU_MANUAL_HOOK\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif\n")
     p_reb.write_text("".join(lines))
     print("Patched: kernel/reboot.c")
+
+p_ns = pathlib.Path("fs/namespace.c")
+t_ns = p_ns.read_text()
+if "int path_umount(" not in t_ns:
+    backport_umount = """
+#ifdef CONFIG_KSU
+int path_umount(struct path *path, int flags)
+{
+\tstruct mount *mnt = real_mount(path->mnt);
+\tint ret;
+
+\tret = can_umount(path, flags);
+\tif (!ret)
+\t\tret = do_umount(mnt, flags);
+
+\tdput(path->dentry);
+\tmntput_no_expire(mnt);
+\treturn ret;
+}
+#endif
+"""
+    p_ns.write_text(t_ns + backport_umount)
+    print("Patched: fs/namespace.c (path_umount backport)")
