@@ -15,18 +15,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
-      - name: Clone LineageOS 24.0 kernel and AnyKernel3
+      - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
         run: |
           GH="https://github.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
+          git clone --depth=1 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
       - name: Integrate KernelSU Next (legacy) & Apply Manual Hooks
         run: |
           cd kernel
-          HOST="https://githubusercontent.com"
-          curl -fLSs "https://${HOST}/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
-          test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem telepítette a KernelSU-t!" && exit 1)
+          bash ../ksu_src/kernel/setup.sh legacy
+          test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
