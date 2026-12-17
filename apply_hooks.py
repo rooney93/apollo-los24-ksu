@@ -105,9 +105,7 @@ if "ksu_handle_sys_reboot" not in t_reb:
     lines = t_reb.splitlines(keepends=True)
     last_inc = [i for i, l in enumerate(lines) if l.startswith("#include")][-1]
     lines.insert(last_inc + 1, "\n#ifdef CONFIG_KSU_MANUAL_HOOK\nextern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);\n#endif\n")
-    t_reb = "".join(lines)
-    anchor_reb = "if (magic1 != LINUX_REBOOT_MAGIC1)"
-    assert anchor_reb in t_reb, "Anchor not found in kernel/reboot.c"
-    t_reb = t_reb.replace(anchor_reb, "#ifdef CONFIG_KSU_MANUAL_HOOK\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif\n\t" + anchor_reb, 1)
-    p_reb.write_text(t_reb)
+    magic_idx = next(i for i, l in enumerate(lines) if "LINUX_REBOOT_MAGIC1" in l)
+    lines.insert(magic_idx, "#ifdef CONFIG_KSU_MANUAL_HOOK\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif\n")
+    p_reb.write_text("".join(lines))
     print("Patched: kernel/reboot.c")
