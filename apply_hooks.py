@@ -1,4 +1,3 @@
-
 import pathlib
 
 def patch_file(path_str, decl_code, call_anchor, call_code):
@@ -7,7 +6,6 @@ def patch_file(path_str, decl_code, call_anchor, call_code):
     if "CONFIG_KSU_MANUAL_HOOK" in text:
         print(f"Already patched: {path_str}")
         return
-    # Deklaráció beszúrása az UTOLSÓ #include sor után, így minden típus és makró (__read_mostly) él már
     lines = text.splitlines(keepends=True)
     inc_indices = [i for i, l in enumerate(lines) if l.startswith("#include")]
     last_inc = inc_indices[-1]
@@ -87,3 +85,16 @@ extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code,
 \t\t\tksu_handle_input_handle_event(&type, &code, &value);
 #endif"""
 )
+
+p_sys = pathlib.Path("kernel/sys.c")
+t_sys = p_sys.read_text()
+if "ksu_handle_setresuid" not in t_sys:
+    lines = t_sys.splitlines(keepends=True)
+    last_inc = [i for i, l in enumerate(lines) if l.startswith("#include")][-1]
+    lines.insert(last_inc + 1, "\n#ifdef CONFIG_KSU_MANUAL_HOOK\nextern int ksu_handle_setresuid(uid_t ruid, uid_t euid, uid_t suid);\n#endif\n")
+    t_sys = "".join(lines)
+    anchor_sys = "return __sys_setresuid(ruid, euid, suid);"
+    assert anchor_sys in t_sys, "Anchor not found in kernel/sys.c"
+    t_sys = t_sys.replace(anchor_sys, "#ifdef CONFIG_KSU_MANUAL_HOOK\n\t(void)ksu_handle_setresuid(ruid, euid, suid);\n#endif\n\t" + anchor_sys, 1)
+    p_sys.write_text(t_sys)
+    print("Patched: kernel/sys.c")
