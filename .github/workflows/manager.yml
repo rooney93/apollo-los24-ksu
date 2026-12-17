@@ -13,9 +13,6 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Clone KernelSU-Next legacy
         run: |
           GH="https://github.com"
@@ -23,6 +20,7 @@ jobs:
 
       - name: Build Manager APK
         run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           cd ksu_src/manager
           chmod +x gradlew
           ./gradlew assembleRelease
