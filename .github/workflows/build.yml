@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout workflow repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install build dependencies
         run: |
@@ -36,10 +36,13 @@ jobs:
             vendor/xiaomi/sm8250-common.config \
             vendor/xiaomi/apollo.config
           scripts/config --file out/.config \
+            -e CONFIG_OVERLAY_FS \
             -e CONFIG_KSU \
             -e CONFIG_KSU_MANUAL_HOOK \
             -d CONFIG_KSU_KPROBE_HOOKS
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep -q "CONFIG_KSU=y" out/.config || (echo "HIBA: CONFIG_KSU nincs bekapcsolva!" && exit 1)
+          grep -q "CONFIG_KSU_MANUAL_HOOK=y" out/.config || (echo "HIBA: CONFIG_KSU_MANUAL_HOOK nincs bekapcsolva!" && exit 1)
           make -j$(nproc) O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
@@ -52,14 +55,17 @@ jobs:
           rm -rf .git modules patch ramdisk README.md
           sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
           sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
-          sed -i 's|block=.*|block=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
-          sed -i 's/is_slot_device=0/is_slot_device=0/' anykernel.sh
+          sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
+          sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
+          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
+          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
+          sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
           cp ../kernel/out/arch/arm64/boot/Image.gz .
           find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
           zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
 
       - name: Upload Kernel ZIP
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: KernelSU-Next-Apollo-LOS24
           path: KernelSU-Next-Apollo-LOS24.zip
