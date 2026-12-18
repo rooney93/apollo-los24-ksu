@@ -38,30 +38,23 @@ jobs:
           curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
           test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
 
-          export APK_HASH=$(apksigner verify --print-certs /tmp/ksu_mgr.apk | grep "Signer #1 certificate SHA-256 digest:" | awk '{print $6}')
-          echo "EXTRACTED HASH: $APK_HASH"
-          test ${#APK_HASH} -eq 64 || (echo "HIBA: Nem sikerult kiolvasni a 64 karakteres SHA-256 hash-t!" && exit 1)
-
-          # Kikeressük és lecseréljük az aláírókulcs hash-ét a drivers/kernelsu/ mappában (Kbuild, apk_sign.c, ksu.h stb.)
-          grep -rnE "EXPECTED_|SIGN|CERT|[0-9a-fA-F]{64}" drivers/kernelsu/ || true
           python3 - << 'EOF'
-          import pathlib, re, os
-          hash_val = os.environ["APK_HASH"]
-          replaced = 0
-          for p in pathlib.Path("drivers/kernelsu").rglob("*"):
-              if p.is_file() and p.suffix in {".c", ".h", ""} or p.name in {"Kbuild", "Makefile"}:
-                  try:
-                      txt = p.read_text()
-                  except Exception:
-                      continue
-                  new_txt, n = re.subn(r'(["\s:=])[0-9a-fA-F]{64}(["\s;,\n])', r'\g<1>' + hash_val + r'\g<2>', txt)
-                  if n > 0:
-                      p.write_text(new_txt)
-                      print(f"Updated signature hash in {p} ({n} occurrences)")
-                      replaced += n
-          assert replaced > 0, "Nem talalhato 64 karakteres hash a drivers/kernelsu mappaban!"
+          import subprocess, pathlib, re, hashlib
+          pem = subprocess.check_output(["apksigner", "verify", "--print-certs-pem", "/tmp/ksu_mgr.apk"])
+          der = subprocess.check_output(["openssl", "x509", "-outform", "DER"], input=pem)
+          h = hashlib.sha256(der).hexdigest()
+          s = hex(len(der))
+          print(f"EXTRACTED CERT -> SIZE={s} ({len(der)} bytes), HASH={h}")
+          kb = pathlib.Path("drivers/kernelsu/Kbuild")
+          txt = kb.read_text()
+          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
+          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
+          print(f"Replaced SIZE={c1}, HASH={c2}")
+          assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
+          kb.write_text(txt)
           EOF
 
+          grep -nE "KSU_NEXT_MANAGER_" drivers/kernelsu/Kbuild
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
