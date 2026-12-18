@@ -76,29 +76,15 @@ jobs:
           txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
           txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
           assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
-          kb.write_text(txt)
 
-          # 2. KERNEL_SU_UAPI_VERSION atallitasa 6-rol 5-re a v3.4.2 Managerhez
-          uapi_patched = 0
-          for p in pathlib.Path("drivers/kernelsu").rglob("*"):
-              if p.is_file() and p.suffix in {".c", ".h"}:
-                  try:
-                      ftxt = p.read_text()
-                  except Exception:
-                      continue
-                  new_ftxt, n = re.subn(
-                      r'(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b',
-                      r'\g<1>5',
-                      ftxt
-                  )
-                  if n > 0:
-                      p.write_text(new_ftxt)
-                      print(f"Patched KERNEL_SU_UAPI_VERSION 6 -> 5 in {p}")
-                      uapi_patched += n
-          assert uapi_patched > 0, "Nem talalhato a KERNEL_SU_UAPI_VERSION 6 definicio!"
+          # 2. UAPI verzio fixalasa 5-re a Kbuild-ben (felulirja a 6-ot)
+          txt = re.sub(r"(-DKERNEL_SU_UAPI_VERSION=)\d+", r"\g<1>5", txt)
+          txt += "\nccflags-y += -UKERNEL_SU_UAPI_VERSION -DKERNEL_SU_UAPI_VERSION=5\n"
+          kb.write_text(txt)
+          print("Successfully pinned KERNEL_SU_UAPI_VERSION=5 and Manager signature in Kbuild!")
           EOF
 
-          grep -rnE "KERNEL_SU_UAPI_VERSION|KSU_NEXT_MANAGER_" drivers/kernelsu/
+          tail -n 15 drivers/kernelsu/Kbuild
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
