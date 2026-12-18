@@ -25,11 +25,18 @@ jobs:
       - name: Integrate KernelSU Next (legacy v5) & Apply Manual Hooks
         run: |
           cd kernel
-          V5_COMMIT=$(git -C ../ksu_src log --grep="v3\.4\." -n 1 --format="%H")
+          V5_COMMIT=""
+          for c in $(git -C ../ksu_src rev-list HEAD); do
+            VER=$(git -C ../ksu_src show "$c:kernel/Kbuild" 2>/dev/null | grep -E "KERNEL_SU_VERSION|KSU_VERSION" | head -n 5 || true)
+            if git -C ../ksu_src show "$c:kernel/include/ksu.h" "$c:kernel/ksu.h" "$c:kernel/Kbuild" 2>/dev/null | grep -qE "3332[0-6]|333[3-5][0-9]|PROTO.*5"; then
+              V5_COMMIT="$c"
+              break
+            fi
+          done
           if [ -z "$V5_COMMIT" ]; then
-            V5_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD~15)
+            V5_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD~1)
           fi
-          echo "Using KernelSU commit: $V5_COMMIT"
+          echo "Selected KernelSU v5 commit: $V5_COMMIT"
           bash ../ksu_src/kernel/setup.sh "$V5_COMMIT"
           test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
           python3 ../apply_hooks.py
