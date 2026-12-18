@@ -22,7 +22,7 @@ jobs:
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Integrate KernelSU Next (Universal LOS 24 / Android 17) & Apply Manual Hooks
+      - name: Integrate KernelSU Next (Universal LOS 24) & Apply Manual Hooks
         run: |
           cd kernel
           TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
@@ -41,7 +41,6 @@ jobs:
           python3 - << 'EOF'
           import struct, hashlib, pathlib, re
 
-          # 1. APK tanusitvany SIZE es HASH kiolvasasa
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
           magic = b"APK Sig Block 42"
           idx = data.rfind(magic)
@@ -78,45 +77,15 @@ jobs:
           assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
           kb.write_text(txt)
 
-          # 2. UAPI verzio atirasa 6-rol 5-re kozvetlenul a supercall.h fajlban
           sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
           sc_txt = sc.read_text()
           sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
           assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 6 a supercall.h-ban!"
           sc.write_text(sc_txt)
-          print("Successfully patched KERNEL_SU_UAPI_VERSION 6 -> 5 in supercall.h!")
-
-          # 3. Android 17 packages.list univerzalis javitas a throne_tracker.c fajlban
-          # (Barmilyen UID-del mukodik, gyari visszaallitas utan vagy mas telefonjan is!)
-          tt = pathlib.Path("drivers/kernelsu/manager/throne_tracker.c")
-          tt_txt = tt.read_text()
-          old_check = '''\t// Only check apps under /data/user/0 or /data/data
-\tif (strncmp(data_path, "/data/user/0/", 13) != 0 &&
-\t    strncmp(data_path, "/data/data/", 11) != 0) {
-\t\tcontinue;
-\t}'''
-          new_check = '''\t// Android 17 compatibility: allow com.rifsxd.ksunext regardless of data_path column shift
-\tif (strstr(pkg, "ksunext") == NULL &&
-\t    strncmp(data_path, "/data/user/0/", 13) != 0 &&
-\t    strncmp(data_path, "/data/data/", 11) != 0) {
-\t\tcontinue;
-\t}'''
-          if old_check in tt_txt:
-              tt_txt = tt_txt.replace(old_check, new_check, 1)
-              print("Successfully patched data_path check in throne_tracker.c for Android 17!")
-          else:
-              # Ha enyhen mas a behuzas, regex-szel csereljuk
-              tt_txt, c_dp = re.subn(
-                  r'if\s*\(\s*strncmp\(data_path,\s*"/data/user/0/",\s*13\)\s*!=\s*0\s*&&\s*strncmp\(data_path,\s*"/data/data/",\s*11\)\s*!=\s*0\s*\)',
-                  'if (strstr(pkg, "ksunext") == NULL && strncmp(data_path, "/data/user/0/", 13) != 0 && strncmp(data_path, "/data/data/", 11) != 0)',
-                  tt_txt,
-                  count=1
-              )
-              assert c_dp > 0, "Nem talalhato a data_path ellenorzes a throne_tracker.c-ben!"
-              print("Successfully patched data_path check via regex in throne_tracker.c!")
-          tt.write_text(tt_txt)
           EOF
 
+          sed -i 's|strncmp(data_path, "/data/user/0/", 13) != 0|strstr(pkg, "ksunext") == NULL \&\& strncmp(data_path, "/data/user/0/", 13) != 0|' drivers/kernelsu/manager/throne_tracker.c
+          grep -n -C 2 "ksunext" drivers/kernelsu/manager/throne_tracker.c
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
