@@ -13,32 +13,48 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi openjdk-21-jre-headless
 
       - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
         run: |
           GH="https://github.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          git clone --depth=50 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Integrate KernelSU Next (legacy v5) & Apply Manual Hooks
+      - name: Integrate KernelSU Next (exact v5) & Match v3.4.2 Signature
         run: |
           cd kernel
-          V5_COMMIT=""
-          for c in $(git -C ../ksu_src rev-list HEAD); do
-            VER=$(git -C ../ksu_src show "$c:kernel/Kbuild" 2>/dev/null | grep -E "KERNEL_SU_VERSION|KSU_VERSION" | head -n 5 || true)
-            if git -C ../ksu_src show "$c:kernel/include/ksu.h" "$c:kernel/ksu.h" "$c:kernel/Kbuild" 2>/dev/null | grep -qE "3332[0-6]|333[3-5][0-9]|PROTO.*5"; then
-              V5_COMMIT="$c"
+          # Megkeressük az utolsó olyan commitot, ahol a verzió 33305 és 33326 között van (ez a -5 protokoll)
+          TARGET_COMMIT=""
+          for c in $(git -C ../ksu_src rev-list -n 40 HEAD); do
+            CNT=$(git -C ../ksu_src rev-list --count "$c")
+            VER=$((CNT + 30000))
+            echo "Checking commit $c -> approx version $VER"
+            if [ "$VER" -le 33326 ] && [ "$VER" -ge 33305 ]; then
+              TARGET_COMMIT="$c"
               break
             fi
           done
-          if [ -z "$V5_COMMIT" ]; then
-            V5_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD~1)
+          if [ -z "$TARGET_COMMIT" ]; then
+            TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD~8)
           fi
-          echo "Selected KernelSU v5 commit: $V5_COMMIT"
-          bash ../ksu_src/kernel/setup.sh "$V5_COMMIT"
+          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
+          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
           test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
+
+          # Hivatalos v3.4.2_33355-release.apk aláírókulcsának kiolvasása és beillesztése a Kbuild-be
+          GH="https://github.com"
+          curl -fLSs "${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o /tmp/ksu_mgr.apk
+          CERT_INFO=$(keytool -printcert -jarfile /tmp/ksu_mgr.apk)
+          APK_HASH=$(echo "$CERT_INFO" | grep "SHA256:" | head -n 1 | awk '{print $2}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          APK_SIZE=$(unzip -p /tmp/ksu_mgr.apk META-INF/*.RSA META-INF/*.EC 2>/dev/null | openssl pkcs7 -inform DER -print_certs 2>/dev/null | openssl x509 -outform DER 2>/dev/null | wc -c || true)
+          echo "Official Manager Hash: $APK_HASH | Size: $APK_SIZE"
+          if [ -n "$APK_HASH" ] && [ "$APK_SIZE" -gt 100 ] 2>/dev/null; then
+            sed -i "s/KSU_EXPECTED_SIZE := .*/KSU_EXPECTED_SIZE := 0x$(printf '%x' $APK_SIZE)/" drivers/kernelsu/Kbuild
+            sed -i "s/KSU_EXPECTED_HASH := .*/KSU_EXPECTED_HASH := $APK_HASH/" drivers/kernelsu/Kbuild
+          fi
+          grep -E "KSU_EXPECTED_|KERNEL_SU_VERSION" drivers/kernelsu/Kbuild || true
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
