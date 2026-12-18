@@ -13,7 +13,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi openjdk-21-jre-headless
+          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
       - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
         run: |
@@ -25,36 +25,35 @@ jobs:
       - name: Integrate KernelSU Next (exact v5) & Match v3.4.2 Signature
         run: |
           cd kernel
-          # Megkeressük az utolsó olyan commitot, ahol a verzió 33305 és 33326 között van (ez a -5 protokoll)
-          TARGET_COMMIT=""
-          for c in $(git -C ../ksu_src rev-list -n 40 HEAD); do
-            CNT=$(git -C ../ksu_src rev-list --count "$c")
-            VER=$((CNT + 30000))
-            echo "Checking commit $c -> approx version $VER"
-            if [ "$VER" -le 33326 ] && [ "$VER" -ge 33305 ]; then
-              TARGET_COMMIT="$c"
-              break
-            fi
-          done
-          if [ -z "$TARGET_COMMIT" ]; then
-            TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD~8)
-          fi
-          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
+          TARGET_COMMIT="0550f9ebd94205ff581f2b2040bd8b41ad7c50d0"
           bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
           test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
 
-          # Hivatalos v3.4.2_33355-release.apk aláírókulcsának kiolvasása és beillesztése a Kbuild-be
           GH="https://github.com"
-          curl -fLSs "${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o /tmp/ksu_mgr.apk
-          CERT_INFO=$(keytool -printcert -jarfile /tmp/ksu_mgr.apk)
-          APK_HASH=$(echo "$CERT_INFO" | grep "SHA256:" | head -n 1 | awk '{print $2}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          APK_SIZE=$(unzip -p /tmp/ksu_mgr.apk META-INF/*.RSA META-INF/*.EC 2>/dev/null | openssl pkcs7 -inform DER -print_certs 2>/dev/null | openssl x509 -outform DER 2>/dev/null | wc -c || true)
-          echo "Official Manager Hash: $APK_HASH | Size: $APK_SIZE"
-          if [ -n "$APK_HASH" ] && [ "$APK_SIZE" -gt 100 ] 2>/dev/null; then
-            sed -i "s/KSU_EXPECTED_SIZE := .*/KSU_EXPECTED_SIZE := 0x$(printf '%x' $APK_SIZE)/" drivers/kernelsu/Kbuild
-            sed -i "s/KSU_EXPECTED_HASH := .*/KSU_EXPECTED_HASH := $APK_HASH/" drivers/kernelsu/Kbuild
-          fi
-          grep -E "KSU_EXPECTED_|KERNEL_SU_VERSION" drivers/kernelsu/Kbuild || true
+          APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
+          curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
+          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
+
+          python3 - << 'EOF'
+          import zipfile, subprocess, hashlib, pathlib, re
+          with zipfile.ZipFile("/tmp/ksu_mgr.apk") as z:
+              cert_file = [f for f in z.namelist() if f.startswith("META-INF/") and (f.endswith(".RSA") or f.endswith(".EC") or f.endswith(".DSA"))][0]
+              data = z.read(cert_file)
+          der = subprocess.check_output(["openssl", "pkcs7", "-inform", "DER", "-print_certs"], input=data)
+          x509 = subprocess.check_output(["openssl", "x509", "-outform", "DER"], input=der)
+          h = hashlib.sha256(x509).hexdigest()
+          s = hex(len(x509))
+          print(f"EXTRACTED SIGNATURE -> size={s} ({len(x509)} bytes), hash={h}")
+          assert len(x509) > 200, "Hibas tanusitvanyméret!"
+          kb = pathlib.Path("drivers/kernelsu/Kbuild")
+          txt = kb.read_text()
+          txt, c1 = re.subn(r"(EXPECTED_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
+          txt, c2 = re.subn(r"(EXPECTED_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
+          assert c1 > 0 and c2 > 0, "Nem talalhato EXPECTED_SIZE vagy EXPECTED_HASH a Kbuild-ben!"
+          kb.write_text(txt)
+          EOF
+
+          grep -E "EXPECTED_" drivers/kernelsu/Kbuild
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
