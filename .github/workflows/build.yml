@@ -87,21 +87,24 @@ jobs:
                   except Exception:
                       continue
                   new_ftxt, n = re.subn(
-                      r'(#define\s+KSU_(?:NEXT_)?(?:PROTOCOL|API)_VERSION\s+)6\b',
+                      r'((?:#define\s+[A-Z0-9_]*(?:PROTO|PROTOCOL|API|VER)[A-Z0-9_]*|[A-Z0-9_]*(?:PROTO|PROTOCOL|API|VER)[A-Z0-9_]*\s*:?=)\s*)6\b',
                       r'\g<1>5',
                       ftxt
                   )
                   if n > 0:
                       p.write_text(new_ftxt)
-                      print(f"Patched protocol 6 -> 5 in {p}")
+                      print(f"Patched protocol 6 -> 5 in {p} ({n}x)")
                       proto_patched += n
           if proto_patched == 0:
-              for p in pathlib.Path("drivers/kernelsu").rglob("*.h"):
-                  ftxt = p.read_text()
-                  for line in ftxt.splitlines():
-                      if "VERSION" in line and "6" in line:
-                          print(f"FOUND CANDIDATE in {p}: {line}")
-          assert proto_patched > 0, "Nem talalhato a protokoll 6 definicio — nezd meg a FOUND CANDIDATE sorokat!"
+              for p in pathlib.Path("drivers/kernelsu").rglob("*"):
+                  if p.is_file() and (p.suffix in {".c", ".h"} or p.name in {"Kbuild", "Makefile"}):
+                      try:
+                          for line in p.read_text().splitlines():
+                              if re.search(r'\b6\b', line) and ("define" in line or ":=" in line):
+                                  print(f"CANDIDATE in {p}: {line}")
+                      except Exception:
+                          pass
+          assert proto_patched > 0, "Nem talalhato a protokoll 6 definicio — nezd meg a CANDIDATE sorokat!"
           EOF
 
           python3 ../apply_hooks.py
