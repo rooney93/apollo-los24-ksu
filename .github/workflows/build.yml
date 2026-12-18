@@ -30,5 +30,6 @@ jobs:
             TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
           fi
           bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
-          sed -n '1,120p' drivers/kernelsu/Kbuild
+          sed -n '121,185p' drivers/kernelsu/Kbuild
+          grep -rn "VERSION" drivers/kernelsu/
           exit 1
