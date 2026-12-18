@@ -1,3 +1,4 @@
+
 name: Build Apollo LOS 24 KernelSU Next
 
 on:
@@ -7,125 +8,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout workflow repo
-        uses: actions/checkout@v5
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi apksigner
-
-      - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
+      - name: Inspect throne_tracker lines 180-260
         run: |
           GH="https://github.com"
-          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
-
-      - name: Integrate KernelSU Next (Universal LOS 24) & Apply Manual Hooks
-        run: |
-          cd kernel
-          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
-          if [ -z "$TARGET_COMMIT" ]; then
-            TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
-          fi
-          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
-          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
-          test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
-
-          GH="https://github.com"
-          APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
-          curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
-          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
-
-          python3 - << 'EOF'
-          import struct, hashlib, pathlib, re
-
-          data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
-          magic = b"APK Sig Block 42"
-          idx = data.rfind(magic)
-          assert idx != -1, "APK Signing Block nem talalhato!"
-          block_size = struct.unpack("<Q", data[idx-8:idx])[0]
-          block_start = idx + 16 - block_size - 8
-          pos = block_start + 8
-          cert_der = None
-          while pos < idx - 8:
-              pair_len = struct.unpack("<Q", data[pos:pos+8])[0]
-              pair_id = struct.unpack("<I", data[pos+8:pos+12])[0]
-              pair_val = data[pos+12:pos+8+pair_len]
-              if pair_id in (0x7109871a, 0xf05368c0):
-                  s_len = struct.unpack("<I", pair_val[4:8])[0]
-                  signer = pair_val[8:8+s_len]
-                  sd_len = struct.unpack("<I", signer[0:4])[0]
-                  signed_data = signer[4:4+sd_len]
-                  digests_len = struct.unpack("<I", signed_data[0:4])[0]
-                  certs_off = 4 + digests_len
-                  first_cert_len = struct.unpack("<I", signed_data[certs_off+4:certs_off+8])[0]
-                  cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
-                  break
-              pos += 8 + pair_len
-
-          assert cert_der is not None and len(cert_der) > 200, "Nem sikerult kiolvasni a tanusitvanyt!"
-          h = hashlib.sha256(cert_der).hexdigest()
-          s = hex(len(cert_der))
-          print(f"EXTRACTED CERT -> SIZE={s}, HASH={h}")
-
-          kb = pathlib.Path("drivers/kernelsu/Kbuild")
-          txt = kb.read_text()
-          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
-          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
-          assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
-          kb.write_text(txt)
-
-          sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
-          sc_txt = sc.read_text()
-          sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
-          assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 6 a supercall.h-ban!"
-          sc.write_text(sc_txt)
-          EOF
-
-          python3 -c 'import pathlib, re; p=pathlib.Path("drivers/kernelsu/manager/throne_tracker.c"); t=p.read_text(); t,n=re.subn(r"if\s*\(\s*strncmp\s*\(\s*data_path\s*,", "if (strstr(pkg, \"ksunext\") == NULL && strncmp(data_path,", t); print("Patched throne_tracker:", n); assert n>0; p.write_text(t)'
-          grep -n -C 2 "ksunext" drivers/kernelsu/manager/throne_tracker.c
-          python3 ../apply_hooks.py
-
-      - name: Configure and Compile Kernel
-        run: |
-          cd kernel
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            vendor/kona-perf_defconfig \
-            vendor/xiaomi/sm8250-common.config \
-            vendor/xiaomi/apollo.config
-          scripts/config --file out/.config \
-            -e CONFIG_OVERLAY_FS \
-            -e CONFIG_KSU \
-            -e CONFIG_KSU_MANUAL_HOOK \
-            -d CONFIG_KSU_KPROBE_HOOKS
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep "CONFIG_KSU" out/.config || true
-          grep -q "CONFIG_KSU=y" out/.config || (echo "HIBA: CONFIG_KSU nincs bekapcsolva!" && exit 1)
-          make -j$(nproc) O=out ARCH=arm64 \
-            LLVM=1 LLVM_IAS=1 \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image.gz dtbs
-
-      - name: Package AnyKernel3 ZIP
-        run: |
-          cd AnyKernel3
-          rm -rf .git modules patch ramdisk README.md
-          sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
-          sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
-          sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
-          sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
-          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
-          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
-          sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
-          cp ../kernel/out/arch/arm64/boot/Image.gz .
-          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
-          zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
-
-      - name: Upload Kernel ZIP
-        uses: actions/upload-artifact@v5
-        with:
-          name: KernelSU-Next-Apollo-LOS24
-          path: KernelSU-Next-Apollo-LOS24.zip
+          TARGET_COMMIT=$(git -C ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
+          git -C ksu_src checkout "$TARGET_COMMIT"
+          sed -n '180,260p' ksu_src/kernel/manager/throne_tracker.c
+          exit 1
