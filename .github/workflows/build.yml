@@ -142,7 +142,6 @@ jobs:
           sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
           sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
           sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
-          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
           sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=1;|' anykernel.sh
           sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
           test -s ../kernel/out/arch/arm64/boot/Image.gz || (echo "HIBA: Image.gz nem jott letre vagy ures!" && exit 1)
@@ -156,3 +155,4 @@ jobs:
         with:
           name: KernelSU-Next-Apollo-LOS24
           path: KernelSU-Next-Apollo-LOS24.zip
+```[cite: 176]
