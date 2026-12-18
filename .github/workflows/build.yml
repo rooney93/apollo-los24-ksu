@@ -84,7 +84,7 @@ jobs:
           sc.write_text(sc_txt)
           EOF
 
-          sed -i 's|strncmp(data_path, "/data/user/0/", 13) != 0|strstr(pkg, "ksunext") == NULL \&\& strncmp(data_path, "/data/user/0/", 13) != 0|' drivers/kernelsu/manager/throne_tracker.c
+          python3 -c 'import pathlib, re; p=pathlib.Path("drivers/kernelsu/manager/throne_tracker.c"); t=p.read_text(); t,n=re.subn(r"if\s*\(\s*strncmp\s*\(\s*data_path\s*,", "if (strstr(pkg, \"ksunext\") == NULL && strncmp(data_path,", t); print("Patched throne_tracker:", n); assert n>0; p.write_text(t)'
           grep -n -C 2 "ksunext" drivers/kernelsu/manager/throne_tracker.c
           python3 ../apply_hooks.py
 
