@@ -75,33 +75,42 @@ jobs:
           txt = kb.read_text()
           txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
           txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
+          if c1 == 0 or c2 == 0:
+              print("DEBUG Kbuild tartalom:\n" + txt)
           assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
           kb.write_text(txt)
+          print("Successfully updated Kbuild SIZE and HASH!")
 
           # 2. UAPI verzio atirasa 6-rol 5-re kozvetlenul a supercall.h fajlban
           sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
           sc_txt = sc.read_text()
-          sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
-          assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 6 a supercall.h-ban!"
-          sc.write_text(sc_txt)
-          print("Successfully patched KERNEL_SU_UAPI_VERSION 6 -> 5 in supercall.h!")
+          if re.search(r"#define\s+KERNEL_SU_UAPI_VERSION\s+5\b", sc_txt):
+              print("KERNEL_SU_UAPI_VERSION mar 5-re van allitva, kihagyva.")
+          else:
+              sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
+              assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 5 vagy 6 a supercall.h-ban!"
+              sc.write_text(sc_txt)
+              print("Successfully patched KERNEL_SU_UAPI_VERSION 6 -> 5 in supercall.h!")
 
           # 3. Android 17 packages.list valtozas miatti fallback: Manager AppID 10299 beallitasa
           tt = pathlib.Path("drivers/kernelsu/manager/throne_tracker.c")
           tt_txt = tt.read_text()
           assert "ksu_set_manager_appid" in tt_txt, "Nem talalhato ksu_set_manager_appid a throne_tracker.c-ben!"
-          # A track_throne fuggveny elejere beszúrjuk a 10299-es fallback beállítást, ha még nincs manager beállítva
-          tt_txt, c4 = re.subn(
-              r'(void\s+track_throne\s*\([^)]*\)\s*\{)',
-              r'\g<1>\n\tif (!ksu_is_manager_appid_valid()) {\n\t\tpr_info("KernelSU: Android 17 fallback setting manager appid 10299\\n");\n\t\tksu_set_manager_appid(10299);\n\t}',
-              tt_txt,
-              count=1
-          )
-          assert c4 > 0, "Nem sikerult patchelni a track_throne fuggvenyt!"
-          tt.write_text(tt_txt)
-          print("Successfully patched track_throne with Manager UID 10299 fallback!")
+          if "ksu_set_manager_appid(10299)" in tt_txt:
+              print("track_throne fallback 10299 mar benne van, kihagyva.")
+          else:
+              tt_txt, c4 = re.subn(
+                  r'(void\s+track_throne\s*\([^)]*\)\s*\{)',
+                  r'\g<1>\n\tif (!ksu_is_manager_appid_valid()) {\n\t\tpr_info("KernelSU: Android 17 fallback setting manager appid 10299\\n");\n\t\tksu_set_manager_appid(10299);\n\t}',
+                  tt_txt,
+                  count=1
+              )
+              assert c4 > 0, "Nem sikerult patchelni a track_throne fuggvenyt!"
+              tt.write_text(tt_txt)
+              print("Successfully patched track_throne with Manager UID 10299 fallback!")
           EOF
 
+          test -f ../apply_hooks.py || (echo "HIBA: hianyzik az apply_hooks.py a repo gyokerebol!" && exit 1)
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
@@ -134,10 +143,12 @@ jobs:
           sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
           sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
           sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
-          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
+          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=1;|' anykernel.sh
           sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
+          test -s ../kernel/out/arch/arm64/boot/Image.gz || (echo "HIBA: Image.gz nem jott letre vagy ures!" && exit 1)
           cp ../kernel/out/arch/arm64/boot/Image.gz .
           find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
+          test -s ./dtb || (echo "HIBA: dtb ures lett!" && exit 1)
           zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
 
       - name: Upload Kernel ZIP
