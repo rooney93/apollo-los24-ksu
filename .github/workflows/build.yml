@@ -76,15 +76,18 @@ jobs:
           txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
           txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
           assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
-
-          # 2. UAPI verzio fixalasa 5-re a Kbuild-ben (felulirja a 6-ot)
-          txt = re.sub(r"(-DKERNEL_SU_UAPI_VERSION=)\d+", r"\g<1>5", txt)
-          txt += "\nccflags-y += -UKERNEL_SU_UAPI_VERSION -DKERNEL_SU_UAPI_VERSION=5\n"
           kb.write_text(txt)
-          print("Successfully pinned KERNEL_SU_UAPI_VERSION=5 and Manager signature in Kbuild!")
+
+          # 2. UAPI verzio atirasa 6-rol 5-re kozvetlenul a supercall.h fajlban
+          sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
+          sc_txt = sc.read_text()
+          sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
+          assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 6 a supercall.h-ban!"
+          sc.write_text(sc_txt)
+          print("Successfully patched KERNEL_SU_UAPI_VERSION 6 -> 5 in supercall.h!")
           EOF
 
-          tail -n 15 drivers/kernelsu/Kbuild
+          grep -n "KERNEL_SU_UAPI_VERSION" drivers/kernelsu/include/uapi/supercall.h
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
