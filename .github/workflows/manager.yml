@@ -29,6 +29,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
 
       - name: Clone KernelSU-Next
         run: |
@@ -38,12 +40,6 @@ jobs:
           cd ksu_src
           git checkout "${{ inputs.ksu_ref }}"
           git rev-parse --short HEAD
-
-      - name: Install required SDK/NDK packages
-        run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" | tail -n 20
 
       - name: Build Manager APK
         env:
@@ -72,8 +68,6 @@ jobs:
           mkdir -p /tmp/out_apk
           cp "$APK_PATH" /tmp/out_apk/
 
-          # Ha nem volt kulso keystore es release-t kertunk, alairjuk egy ideiglenes kulccsal,
-          # hogy telepithato legyen a keszuleken (a kernel Kbuild hash-t is ehhez kell igazitani).
           FINAL_APK="/tmp/out_apk/$(basename "$APK_PATH")"
           if [ -z "$KS_STORE_B64" ]; then
             keytool -genkeypair -v \
