@@ -105,73 +105,140 @@ jobs:
           kb.write_text(txt)
           EOF
 
-          python3 - << 'EOF'
-          import pathlib, re
+          if [ -d drivers/kernelsu/infra ]; then
+            cat << 'EOF' > drivers/kernelsu/infra/file_wrapper.c
+          #include <linux/fs.h>
+          #include <linux/file.h>
+          #include <linux/slab.h>
+          #include <linux/anon_inodes.h>
+          #include <linux/version.h>
+          #include <linux/poll.h>
+          #include <linux/uio.h>
 
-          fw = pathlib.Path("drivers/kernelsu/infra/file_wrapper.c")
-          if not fw.exists():
-              print("INFO: drivers/kernelsu/infra/file_wrapper.c nem talalhato, skip.")
-              raise SystemExit(0)
+          struct ksu_file_wrapper {
+              struct file *orig;
+              struct file_operations ops;
+          };
 
-          src = fw.read_text()
+          static int ksu_wrapper_open(struct inode *inode, struct file *file)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (w && w->orig && w->orig->f_op && w->orig->f_op->open)
+                  return w->orig->f_op->open(inode, w->orig);
+              return 0;
+          }
 
-          # Előző próbálkozásokból maradt #if/#else/#endif sorok eltávolítása
-          src = re.sub(r"^\s*#(if|else|endif)\b.*$\n?", "", src, flags=re.M)
+          static int ksu_wrapper_release(struct inode *inode, struct file *file)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w)
+                  return 0;
+              if (w->orig) {
+                  if (w->orig->f_op && w->orig->f_op->release)
+                      w->orig->f_op->release(inode, w->orig);
+                  fput(w->orig);
+              }
+              kfree(w);
+              return 0;
+          }
 
-          header_guard = (
-              "#include <linux/version.h>\n"
-              "#ifndef REMAP_FILE_DEDUP\n"
-              "#define REMAP_FILE_DEDUP (1 << 0)\n"
-              "#endif\n"
-          )
-          src = header_guard + src
+          static ssize_t ksu_wrapper_read(struct file *file, char __user *buf, size_t count, loff_t *ppos)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->read)
+                  return -EINVAL;
+              return w->orig->f_op->read(w->orig, buf, count, ppos);
+          }
 
-          lines = src.splitlines(keepends=True)
-          out = []
-          i = 0
-          while i < len(lines):
-              line = lines[i]
-              if "remap_file_range" in line and "(" in line and not line.strip().endswith(";"):
-                  brace = 0
-                  started = False
-                  block = []
-                  while i < len(lines):
-                      cur = lines[i]
-                      block.append(cur)
-                      brace += cur.count("{") - cur.count("}")
-                      if "{" in cur:
-                          started = True
-                      i += 1
-                      if started and brace <= 0:
-                          break
-                  m = re.search(r"([a-zA-Z0-9_]*remap_file_range[a-zA-Z0-9_]*)", "".join(block[:4]))
-                  fn_name = m.group(1) if m else "ksu_wrapper_remap_file_range"
-                  out.append("#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)\n")
-                  out.extend(block)
-                  out.append("#else\n")
-                  out.append(
-                      f"static loff_t {fn_name}(struct file *file_in, loff_t pos_in, "
-                      "struct file *file_out, loff_t pos_out, loff_t len, unsigned int remap_flags)\n"
-                      "{\n    return -EOPNOTSUPP;\n}\n"
-                  )
-                  out.append("#endif\n")
-                  continue
+          static ssize_t ksu_wrapper_write(struct file *file, const char __user *buf, size_t count, loff_t *ppos)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->write)
+                  return -EINVAL;
+              return w->orig->f_op->write(w->orig, buf, count, ppos);
+          }
 
-              if ("iopoll" in line or "remap_file_range" in line) and (
-                  "ops." in line or "ops->" in line or "f_op->" in line
-              ):
-                  out.append("#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)\n")
-                  out.append(line)
-                  out.append("#endif\n")
-                  i += 1
-                  continue
+          static __poll_t ksu_wrapper_poll(struct file *file, struct poll_table_struct *wait)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->poll)
+                  return 0;
+              return w->orig->f_op->poll(w->orig, wait);
+          }
 
-              out.append(line)
-              i += 1
+          static long ksu_wrapper_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->unlocked_ioctl)
+                  return -ENOTTY;
+              return w->orig->f_op->unlocked_ioctl(w->orig, cmd, arg);
+          }
 
-          fw.write_text("".join(out))
-          print("Patched drivers/kernelsu/infra/file_wrapper.c cleanly")
+          #ifdef CONFIG_COMPAT
+          static long ksu_wrapper_compat_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->compat_ioctl)
+                  return -ENOTTY;
+              return w->orig->f_op->compat_ioctl(w->orig, cmd, arg);
+          }
+          #endif
+
+          static loff_t ksu_wrapper_llseek(struct file *file, loff_t offset, int whence)
+          {
+              struct ksu_file_wrapper *w = file->private_data;
+              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->llseek)
+                  return -ESPIPE;
+              return w->orig->f_op->llseek(w->orig, offset, whence);
+          }
+
+          struct file *ksu_file_wrap(struct file *orig)
+          {
+              struct ksu_file_wrapper *w;
+              struct file *wrapped;
+
+              if (IS_ERR_OR_NULL(orig))
+                  return orig;
+
+              w = kzalloc(sizeof(*w), GFP_KERNEL);
+              if (!w)
+                  return ERR_PTR(-ENOMEM);
+
+              get_file(orig);
+              w->orig = orig;
+
+              w->ops.open = ksu_wrapper_open;
+              w->ops.release = ksu_wrapper_release;
+              if (orig->f_op) {
+                  if (orig->f_op->read)
+                      w->ops.read = ksu_wrapper_read;
+                  if (orig->f_op->write)
+                      w->ops.write = ksu_wrapper_write;
+                  if (orig->f_op->poll)
+                      w->ops.poll = ksu_wrapper_poll;
+                  if (orig->f_op->unlocked_ioctl)
+                      w->ops.unlocked_ioctl = ksu_wrapper_unlocked_ioctl;
+          #ifdef CONFIG_COMPAT
+                  if (orig->f_op->compat_ioctl)
+                      w->ops.compat_ioctl = ksu_wrapper_compat_ioctl;
+          #endif
+                  if (orig->f_op->llseek)
+                      w->ops.llseek = ksu_wrapper_llseek;
+              }
+
+              wrapped = anon_inode_getfile("[ksu_wrapper]", &w->ops, w, orig->f_flags);
+              if (IS_ERR(wrapped)) {
+                  fput(orig);
+                  kfree(w);
+                  return wrapped;
+              }
+              return wrapped;
+          }
           EOF
+            echo "Replaced drivers/kernelsu/infra/file_wrapper.c"
+          else
+            echo "INFO: drivers/kernelsu/infra nem talalhato, skip."
+          fi
 
           python3 ../apply_hooks.py
 
