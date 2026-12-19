@@ -40,6 +40,9 @@ jobs:
           cd ksu_src
           git checkout "${{ inputs.ksu_ref }}"
           git rev-parse --short HEAD
+          echo "=== Top-level & gradlew search ==="
+          ls -la
+          find . -maxdepth 3 -name "gradlew" || true
 
       - name: Build Manager APK
         env:
@@ -49,7 +52,15 @@ jobs:
           KS_KEY_PASS: ${{ secrets.KSU_KEY_PASS }}
         run: |
           set -euo pipefail
-          cd ksu_src/manager
+          GRADLEW_PATH=$(find ksu_src -maxdepth 3 -name "gradlew" | head -n 1 || true)
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "HIBA: Nem talalhato gradlew a ksu_src repoban (ref=${{ inputs.ksu_ref }})."
+            ls -la ksu_src
+            exit 1
+          fi
+          MGR_DIR=$(dirname "$GRADLEW_PATH")
+          echo "Using manager dir: $MGR_DIR"
+          cd "$MGR_DIR"
           chmod +x gradlew
 
           if [ -n "$KS_STORE_B64" ]; then
