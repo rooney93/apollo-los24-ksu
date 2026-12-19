@@ -91,6 +91,9 @@ jobs:
 
           bash ../ksu_src/kernel/setup.sh
           test -f drivers/kernelsu/Kconfig
+          echo "=== KERNELSU HOOKS IN drivers ==="
+          grep -rn "kernelsu" drivers/Kconfig drivers/Makefile || true
+          grep -n -E "config |menuconfig |KSU" drivers/kernelsu/Kconfig | head -n 40 || true
 
           python3 - << EOF
           import pathlib, re
@@ -103,7 +106,6 @@ jobs:
           EOF
 
           grep -n "KERNEL_SU_UAPI_VERSION" drivers/kernelsu/include/uapi/supercall.h || true
-          grep -n -E "config KSU|menuconfig KSU|KSU_MANUAL_HOOK|KSU_KPROBE_HOOKS" drivers/kernelsu/Kconfig || true
           git diff drivers/kernelsu/Kbuild || true
 
           python3 ../apply_hooks.py
@@ -122,8 +124,10 @@ jobs:
           scripts/config --file out/.config -e CONFIG_KSU_MANUAL_HOOK || true
           scripts/config --file out/.config -d CONFIG_KSU_KPROBE_HOOKS || true
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          scripts/config --file out/.config -e CONFIG_KSU || true
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
           echo "=== KSU CONFIG IN out/.config ==="
-          grep -i "KSU" out/.config || true
+          grep -E "^(# )?CONFIG_KSU" out/.config || true
           grep -q "CONFIG_KSU=y" out/.config
           make -j$(nproc) O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
