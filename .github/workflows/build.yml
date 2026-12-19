@@ -70,31 +70,40 @@ jobs:
           s = hex(len(cert_der))
           print(f"EXTRACTED CERT -> SIZE={s}, HASH={h}")
 
-          # 1. Kbuild alairas frissitese (a v3.4.2_33355-release.apk pontos meretevel es hash-evel)
+          # 1. Kbuild alairas frissitese a letoltott APK pontos meretevel es SHA-256 hash-evel
           kb = pathlib.Path("drivers/kernelsu/Kbuild")
           txt = kb.read_text()
           txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
           txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
-          assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
+          assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket a Kbuild-ben!"
           kb.write_text(txt)
 
-          # 2. apk_sign.c ellenorzes es alairas-egyeztetes (ha van benne statikus kulcs/meret)
+          # 2. apk_sign.c celzott frissitese (csak az EXPECTED_SIZE / EXPECTED_HASH sorokra, vak 0x3xx regex nelkul)
           as_file = pathlib.Path("drivers/kernelsu/manager/apk_sign.c")
-          as_txt = as_file.read_text()
-          as_txt = re.sub(r'0x3[0-9a-fA-F]{2}\b', s, as_txt)
-          as_txt = re.sub(r'"[0-9a-fA-F]{64}"', f'"{h}"', as_txt)
-          as_file.write_text(as_txt)
+          if as_file.exists():
+              as_txt = as_file.read_text()
+              as_txt_new, c3 = re.subn(
+                  r"(#define\s+EXPECTED_SIZE\s+)0x[0-9a-fA-F]+",
+                  r"\g<1>" + s,
+                  as_txt,
+              )
+              as_txt_new, c4 = re.subn(
+                  r'(#define\s+EXPECTED_HASH\s+")[0-9a-fA-F]{64}(")',
+                  r"\g<1>" + h + r"\g<2>",
+                  as_txt_new,
+              )
+              if c3 > 0 or c4 > 0:
+                  as_file.write_text(as_txt_new)
+                  print(f"Updated apk_sign.c defines (SIZE={c3}, HASH={c4})")
+              else:
+                  print("No EXPECTED_SIZE/EXPECTED_HASH defines found in apk_sign.c (using Kbuild values)")
 
-          # 3. UAPI verzio atirasa 6-rol 5-re kozvetlenul a supercall.h fajlban
-          sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
-          sc_txt = sc.read_text()
-          sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
-          assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 6 a supercall.h-ban!"
-          sc.write_text(sc_txt)
-          print("All universal patches applied cleanly!")
+          print("Manager signature patch applied cleanly (UAPI left untouched).")
           EOF
 
-          grep -n -C 5 "is_manager_apk" drivers/kernelsu/manager/apk_sign.c || true
+          grep -n -C 3 "KSU_NEXT_MANAGER_" drivers/kernelsu/Kbuild || true
+          grep -n -C 3 "EXPECTED_" drivers/kernelsu/manager/apk_sign.c || true
+          git diff drivers/kernelsu/ || true
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
