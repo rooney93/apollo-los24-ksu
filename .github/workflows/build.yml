@@ -83,8 +83,8 @@ jobs:
           import pathlib, re
           kb = pathlib.Path("drivers/kernelsu/Kbuild")
           txt = kb.read_text()
-          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>${CERT_SIZE}", txt)
-          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>${CERT_HASH}", txt)
+          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", rf"\g<1>${CERT_SIZE}", txt)
+          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", rf"\g<1>${CERT_HASH}", txt)
           assert c1 > 0 and c2 > 0, "Kbuild SIZE/HASH csere sikertelen"
           kb.write_text(txt)
           EOF
@@ -223,24 +223,24 @@ jobs:
             echo "Replaced drivers/kernelsu/infra/file_wrapper.c cleanly"
 
             if [ -f drivers/kernelsu/infra/seccomp_cache.c ]; then
-              python3 - << 'EOF'
-              import pathlib
-              sc = pathlib.Path("drivers/kernelsu/infra/seccomp_cache.c")
-              txt = sc.read_text()
-              if "SECCOMP_ARCH_NATIVE_NR" in txt and "#ifndef SECCOMP_ARCH_NATIVE_NR" not in txt:
-                  guard = (
-                      "#include <asm/unistd.h>\n"
-                      "#ifndef SECCOMP_ARCH_NATIVE_NR\n"
-                      "#ifdef __NR_syscalls\n"
-                      "#define SECCOMP_ARCH_NATIVE_NR __NR_syscalls\n"
-                      "#else\n"
-                      "#define SECCOMP_ARCH_NATIVE_NR 512\n"
-                      "#endif\n"
-                      "#endif\n"
-                  )
-                  sc.write_text(guard + txt)
-                  print("Patched drivers/kernelsu/infra/seccomp_cache.c with SECCOMP_ARCH_NATIVE_NR fallback")
-              EOF
+              python3 - << 'PYEOF'
+          import pathlib
+          sc = pathlib.Path("drivers/kernelsu/infra/seccomp_cache.c")
+          txt = sc.read_text()
+          if "SECCOMP_ARCH_NATIVE_NR" in txt and "#ifndef SECCOMP_ARCH_NATIVE_NR" not in txt:
+              guard = (
+                  "#include <asm/unistd.h>\n"
+                  "#ifndef SECCOMP_ARCH_NATIVE_NR\n"
+                  "#ifdef __NR_syscalls\n"
+                  "#define SECCOMP_ARCH_NATIVE_NR __NR_syscalls\n"
+                  "#else\n"
+                  "#define SECCOMP_ARCH_NATIVE_NR 512\n"
+                  "#endif\n"
+                  "#endif\n"
+              )
+              sc.write_text(guard + txt)
+              print("Patched drivers/kernelsu/infra/seccomp_cache.c with SECCOMP_ARCH_NATIVE_NR fallback")
+          PYEOF
             fi
           fi
 
