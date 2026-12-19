@@ -1,108 +1,50 @@
-name: Build Legacy Manager APK
+name: Build Apollo LOS 24 KernelSU Next
 
 on:
   workflow_dispatch:
-    inputs:
-      ksu_ref:
-        description: "KernelSU-Next ref a Manager APK-hoz (ures = main ag)"
-        required: false
-        default: ""
-        type: string
-      gradle_task:
-        description: "Gradle feladat (assembleRelease vagy assembleDebug)"
-        required: false
-        default: "assembleRelease"
-        type: string
 
 jobs:
-  build-manager:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout workflow repo
         uses: actions/checkout@v5
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
-
-      - name: Clone KernelSU-Next (Manager source)
+      - name: Install build dependencies
         run: |
-          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi apksigner
+
+      - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
+        run: |
           GH="https://github.com"
-          git clone "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_mgr_src
-          cd ksu_mgr_src
-          REF="${{ inputs.ksu_ref }}"
-          if [ -z "$REF" ] || [ "$REF" = "legacy" ]; then
-            DEFAULT_BRANCH=$(git remote show origin | sed -n 's/.*HEAD branch: //p')
-            REF="${DEFAULT_BRANCH:-main}"
-            echo "INFO: 'legacy' agon nincs manager forras, atvaltas: $REF"
-          fi
-          git checkout "$REF"
-          git rev-parse --short HEAD
-          ls -la
-          find . -maxdepth 3 -name "gradlew" || true
+          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
+          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Build Manager APK
-        env:
-          KS_STORE_B64: ${{ secrets.KSU_KEYSTORE_B64 }}
-          KS_STORE_PASS: ${{ secrets.KSU_STORE_PASS }}
-          KS_KEY_ALIAS: ${{ secrets.KSU_KEY_ALIAS }}
-          KS_KEY_PASS: ${{ secrets.KSU_KEY_PASS }}
+      - name: Integrate KernelSU Next (Universal LOS 24) & Apply Manual Hooks
         run: |
-          set -euo pipefail
-          GRADLEW_PATH=$(find ksu_mgr_src -maxdepth 3 -name "gradlew" | head -n 1 || true)
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "HIBA: Ezen a refen nincs gradlew/manager forras."
-            exit 1
+          cd kernel
+          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
+          if [ -z "$TARGET_COMMIT" ]; then
+            TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
           fi
-          MGR_DIR=$(dirname "$GRADLEW_PATH")
-          echo "Using manager dir: $MGR_DIR"
-          cd "$MGR_DIR"
-          chmod +x gradlew
+          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
+          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
+          test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
 
-          if [ -n "$KS_STORE_B64" ]; then
-            echo "$KS_STORE_B64" | base64 -d > /tmp/ksu.keystore
-            export ORG_GRADLE_PROJECT_KSU_STORE_FILE=/tmp/ksu.keystore
-            export ORG_GRADLE_PROJECT_KSU_STORE_PASSWORD="$KS_STORE_PASS"
-            export ORG_GRADLE_PROJECT_KSU_KEY_ALIAS="$KS_KEY_ALIAS"
-            export ORG_GRADLE_PROJECT_KSU_KEY_PASSWORD="$KS_KEY_PASS"
-          fi
+          GH="https://github.com"
+          APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
+          curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
+          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
 
-          ./gradlew "${{ inputs.gradle_task }}" --stacktrace
+          python3 - << 'EOF'
+          import struct, hashlib, pathlib, re
 
-          APK_PATH=$(find . -path "*/build/outputs/apk/*.apk" | sort | tail -n 1)
-          test -n "$APK_PATH" && test -s "$APK_PATH"
-          echo "BUILT_APK=$APK_PATH"
-          mkdir -p /tmp/out_apk
-          cp "$APK_PATH" /tmp/out_apk/
-
-          FINAL_APK="/tmp/out_apk/$(basename "$APK_PATH")"
-          if [ -z "$KS_STORE_B64" ]; then
-            keytool -genkeypair -v \
-              -keystore /tmp/dev.keystore \
-              -storepass android -keypass android \
-              -alias ksu_dev \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=KSU Dev, OU=Apollo, O=Local, C=RS"
-            BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort | tail -n 1)
-            cp "$FINAL_APK" /tmp/unsigned.apk
-            "$BUILD_TOOLS/zipalign" -p -f 4 /tmp/unsigned.apk /tmp/aligned.apk
-            "$BUILD_TOOLS/apksigner" sign --ks /tmp/dev.keystore --ks-pass pass:android --key-pass pass:android --out "$FINAL_APK" /tmp/aligned.apk
-          fi
-
-          python3 - "$FINAL_APK" << 'EOF'
-          import struct, hashlib, pathlib, sys
-          data = pathlib.Path(sys.argv[1]).read_bytes()
+          data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
           magic = b"APK Sig Block 42"
           idx = data.rfind(magic)
-          assert idx != -1, "APK Signing Block nem talalhato"
+          assert idx != -1, "APK Signing Block nem talalhato!"
           block_size = struct.unpack("<Q", data[idx-8:idx])[0]
           block_start = idx + 16 - block_size - 8
           pos = block_start + 8
@@ -122,13 +64,82 @@ jobs:
                   cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
                   break
               pos += 8 + pair_len
-          assert cert_der and len(cert_der) > 100
-          print("MANAGER_CERT_SIZE=" + hex(len(cert_der)))
-          print("MANAGER_CERT_HASH=" + hashlib.sha256(cert_der).hexdigest())
+
+          assert cert_der is not None and len(cert_der) > 200, "Nem sikerult kiolvasni a tanusitvanyt!"
+          h = hashlib.sha256(cert_der).hexdigest()
+          s = hex(len(cert_der))
+          print(f"EXTRACTED CERT -> SIZE={s}, HASH={h}")
+
+          # 1. Kbuild alairas frissitese
+          kb = pathlib.Path("drivers/kernelsu/Kbuild")
+          txt = kb.read_text()
+          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
+          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
+          assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket!"
+          kb.write_text(txt)
+
+          # 2. UAPI verzio atirasa 6-rol 5-re kozvetlenul a supercall.h fajlban
+          sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
+          sc_txt = sc.read_text()
+          sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
+          assert c3 > 0, "Nem talalhato KERNEL_SU_UAPI_VERSION 6 a supercall.h-ban!"
+          sc.write_text(sc_txt)
+
+          # 3. supercall.c fix: Manager (is_manager()) engedelyezese a KSU_INSTALL_MAGIC2 fd lekeresnel!
+          sup = pathlib.Path("drivers/kernelsu/supercall/supercall.c")
+          sup_txt = sup.read_text()
+          sup_txt, c4 = re.subn(
+              r'if\s*\(\s*current_uid\(\)\.val\s*!=\s*0\s*&&\s*!allowed_for_su\(\)\s*\)',
+              'if (current_uid().val != 0 && !allowed_for_su() && !is_manager())',
+              sup_txt,
+              count=1
+          )
+          assert c4 > 0, "Nem talalhato a KSU_INSTALL_MAGIC2 jogosultsag-ellenorzes a supercall.c-ben!"
+          sup.write_text(sup_txt)
+          print("Successfully patched supercall.c to allow is_manager() for KSU_INSTALL_MAGIC2!")
           EOF
 
-      - name: Upload Manager APK
+          grep -n -C 2 "is_manager()" drivers/kernelsu/supercall/supercall.c
+          python3 ../apply_hooks.py
+
+      - name: Configure and Compile Kernel
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
+            vendor/kona-perf_defconfig \
+            vendor/xiaomi/sm8250-common.config \
+            vendor/xiaomi/apollo.config
+          scripts/config --file out/.config \
+            -e CONFIG_OVERLAY_FS \
+            -e CONFIG_KSU \
+            -e CONFIG_KSU_MANUAL_HOOK \
+            -d CONFIG_KSU_KPROBE_HOOKS
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep "CONFIG_KSU" out/.config || true
+          grep -q "CONFIG_KSU=y" out/.config || (echo "HIBA: CONFIG_KSU nincs bekapcsolva!" && exit 1)
+          make -j$(nproc) O=out ARCH=arm64 \
+            LLVM=1 LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image.gz dtbs
+
+      - name: Package AnyKernel3 ZIP
+        run: |
+          cd AnyKernel3
+          rm -rf .git modules patch ramdisk README.md
+          sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
+          sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
+          sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
+          sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
+          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
+          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
+          sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
+          cp ../kernel/out/arch/arm64/boot/Image.gz .
+          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
+          zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
+
+      - name: Upload Kernel ZIP
         uses: actions/upload-artifact@v5
         with:
-          name: KernelSU-Next-Legacy-Manager
-          path: /tmp/out_apk/*.apk
+          name: KernelSU-Next-Apollo-LOS24
+          path: KernelSU-Next-Apollo-LOS24.zip
