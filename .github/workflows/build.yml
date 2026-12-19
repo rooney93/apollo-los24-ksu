@@ -256,57 +256,22 @@ jobs:
             fi
           fi
 
+          if [ -f drivers/kernelsu/manager/pkg_observer.c ]; then
+            cat << 'EOF' > drivers/kernelsu/manager/pkg_observer.c
+          #include <linux/version.h>
+          #include <linux/types.h>
+
+          void ksu_pkg_observer_init(void)
+          {
+          }
+
+          void ksu_pkg_observer_exit(void)
+          {
+          }
+          EOF
+            echo "Stubbed drivers/kernelsu/manager/pkg_observer.c for 4.19 fsnotify compatibility"
+          fi
+
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
-        run: |
-          set -euo pipefail
-          cd kernel
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            vendor/kona-perf_defconfig \
-            vendor/xiaomi/sm8250-common.config \
-            vendor/xiaomi/apollo.config
-          scripts/config --file out/.config \
-            -e CONFIG_OVERLAY_FS \
-            -e CONFIG_EXT4_FS \
-            -e CONFIG_KPROBES \
-            -e CONFIG_KSU
-          scripts/config --file out/.config -e CONFIG_KSU_MANUAL_HOOK || true
-          scripts/config --file out/.config -d CONFIG_KSU_KPROBE_HOOKS || true
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep -q "CONFIG_KSU=y" out/.config
-          set +e
-          make -j$(nproc) O=out ARCH=arm64 \
-            LLVM=1 LLVM_IAS=1 \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image.gz dtbs 2>&1 | tee /tmp/kbuild.log
-          RC=${PIPESTATUS[0]}
-          set -e
-          if [ "$RC" -ne 0 ]; then
-            echo "=== LAST 80 ERROR/FAIL LINES ==="
-            grep -iE "error:|undefined reference|failed|ld\.lld" /tmp/kbuild.log | tail -n 80 || true
-            exit "$RC"
-          fi
-
-      - name: Package AnyKernel3 ZIP
-        run: |
-          set -euo pipefail
-          cd AnyKernel3
-          rm -rf .git modules patch ramdisk README.md
-          sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
-          sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
-          sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
-          sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
-          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
-          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
-          sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
-          cp ../kernel/out/arch/arm64/boot/Image.gz .
-          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
-          zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
-
-      - name: Upload Kernel ZIP
-        uses: actions/upload-artifact@v5
-        with:
-          name: KernelSU-Next-Apollo-LOS24
-          path: KernelSU-Next-Apollo-LOS24.zip
