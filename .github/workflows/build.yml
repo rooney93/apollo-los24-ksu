@@ -290,6 +290,18 @@ jobs:
           PYEOF
           fi
 
+          if [ -f drivers/kernelsu/policy/app_profile.c ]; then
+            python3 - << 'PYEOF'
+          import pathlib, re
+          ap = pathlib.Path("drivers/kernelsu/policy/app_profile.c")
+          txt = ap.read_text()
+          new_txt = re.sub(r"([a-zA-Z0-9_]+(?:->|\.))filter_count\b", r"0", txt)
+          if new_txt != txt:
+              ap.write_text(new_txt)
+              print("Patched drivers/kernelsu/policy/app_profile.c filter_count for 4.19")
+          PYEOF
+          fi
+
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
