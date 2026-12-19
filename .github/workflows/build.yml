@@ -6,7 +6,7 @@ on:
       ksu_ref:
         description: "KernelSU-Next commit/tag (default: verified legacy SELinux compatibility commit)"
         required: false
-        default: "80bfcb7fd673921334a6773dcfc61bfbe4fbb07b"
+        default: "3ab98d0d8ef5163f5bd31cbe522fdb87763b300b"
         type: string
 
 permissions:
