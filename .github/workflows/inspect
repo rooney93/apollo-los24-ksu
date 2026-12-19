@@ -1,0 +1,18 @@
+name: Inspect ksud and selinux
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Inspect ksud_integration and selinux
+        run: |
+          GH="https://github.com"
+          git clone --depth=1 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          echo "=== KSUD_INTEGRATION.C ==="
+          cat ksu_src/kernel/runtime/ksud_integration.c
+          echo "=== SELINUX.C ==="
+          cat ksu_src/kernel/selinux/selinux.c
+          exit 1
