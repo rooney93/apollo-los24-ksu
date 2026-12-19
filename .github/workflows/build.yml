@@ -299,7 +299,11 @@ jobs:
           print("=== app_profile.c lines 98-115 BEFORE ===")
           print("".join(lines[97:115]))
 
-          dummy_decl = "#include <linux/types.h>\nstatic atomic_t ksu_seccomp_filter_count_dummy = ATOMIC_INIT(0);\n"
+          dummy_decl = (
+              "#include <linux/types.h>\n"
+              "#include <linux/atomic.h>\n"
+              "static atomic_t ksu_seccomp_filter_count_dummy = ATOMIC_INIT(0);\n"
+          )
           new_txt = txt
           new_txt = re.sub(
               r"&\s*(?:0|ksu_seccomp_filter_count_dummy)\b",
@@ -320,7 +324,7 @@ jobs:
               new_txt = dummy_decl + new_txt
           if new_txt != txt:
               ap.write_text(new_txt)
-              print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with atomic_t lvalue dummy)")
+              print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with linux/atomic.h)")
           PYEOF
           fi
 
