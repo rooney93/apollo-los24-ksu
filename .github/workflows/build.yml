@@ -299,11 +299,10 @@ jobs:
           print("=== app_profile.c lines 98-115 BEFORE ===")
           print("".join(lines[97:115]))
 
-          dummy_decl = "static int ksu_seccomp_filter_count_dummy = 0;\n"
+          dummy_decl = "#include <linux/types.h>\nstatic atomic_t ksu_seccomp_filter_count_dummy = ATOMIC_INIT(0);\n"
           new_txt = txt
-          # Előbb az &0 mintát cseréljük le valódi lvalue-ra (címképzéshez)
           new_txt = re.sub(
-              r"&\s*0\b",
+              r"&\s*(?:0|ksu_seccomp_filter_count_dummy)\b",
               "&ksu_seccomp_filter_count_dummy",
               new_txt,
           )
@@ -317,11 +316,11 @@ jobs:
               "0",
               new_txt,
           )
-          if "ksu_seccomp_filter_count_dummy" in new_txt and dummy_decl.strip() not in new_txt:
+          if "ksu_seccomp_filter_count_dummy" in new_txt and "ksu_seccomp_filter_count_dummy = ATOMIC_INIT(0);" not in new_txt:
               new_txt = dummy_decl + new_txt
           if new_txt != txt:
               ap.write_text(new_txt)
-              print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with lvalue dummy)")
+              print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with atomic_t lvalue dummy)")
           PYEOF
           fi
 
