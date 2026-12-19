@@ -117,6 +117,35 @@ jobs:
           test -f drivers/kernelsu/Kconfig
           test -f drivers/kernelsu/Kbuild
 
+                    # Fix mmap_sem -> mmap_lock for the LOS24 4.19 kernel
+          python3 - <<'PY'
+          import pathlib
+
+          path = pathlib.Path("drivers/kernelsu/util.c")
+
+          if not path.is_file():
+              raise SystemExit("KernelSU util.c not found!")
+
+          text = path.read_text()
+          old = "&mm->mmap_sem"
+          new = "&mm->mmap_lock"
+
+          count = text.count(old)
+
+          if count != 2:
+              raise SystemExit(
+                  f"Unexpected mmap_sem reference count: {count} (expected 2)"
+              )
+
+          text = text.replace(old, new)
+
+          if old in text:
+              raise SystemExit("mmap_sem replacement incomplete!")
+
+          path.write_text(text)
+          print("Applied mmap_sem -> mmap_lock compatibility fix")
+          PY
+
           python3 - "$CERT_SIZE" "$CERT_HASH" <<'PY'
           import pathlib
           import re
