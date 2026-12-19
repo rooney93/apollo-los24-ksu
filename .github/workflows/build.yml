@@ -295,10 +295,39 @@ jobs:
           import pathlib, re
           ap = pathlib.Path("drivers/kernelsu/policy/app_profile.c")
           txt = ap.read_text()
-          new_txt = re.sub(r"([a-zA-Z0-9_]+(?:->|\.))filter_count\b", r"0", txt)
-          if new_txt != txt:
+          lines = txt.splitlines(keepends=True)
+          out = []
+          changed = False
+          for line in lines:
+              if "filter_count" in line:
+                  # Ha az előző futás 0-ra cserélte a struct-prefixet, állítsuk vissza a sor elejét
+                  new_line = re.sub(r"^\s*0\s*[,;)]", lambda m: "0" + m.group(0)[-1], line)
+                  new_line = re.sub(r"([a-zA-Z0-9_]+(?:->|\.))filter_count\b", r"0", new_line)
+                  # Ha még mindig lenne valami "0" helyett érvénytelen tagnév, mentsük el az eredeti 105. sori mintát
+                  if new_line != line:
+                      changed = True
+                  out.append(new_line)
+              else:
+                  out.append(line)
+          new_txt = "".join(out)
+          # Ha a 4.19-es struct seccomp miatt a filter_count mező-hozzáférés nem fordul, adjunk hozzá safe helper-t
+          if "filter_count" in new_txt and "ksu_seccomp_filter_count" not in new_txt:
+              helper = (
+                  "#include <linux/version.h>\n"
+                  "#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0)\n"
+                  "static inline int ksu_seccomp_filter_count_zero(const void *s) { return 0; }\n"
+                  "#endif\n"
+              )
+              new_txt = helper + new_txt
+              changed = True
+          # Ha az előző futás miatt a 105. sor környékén maradt egy '0' azonosító helyett, javítsuk ki az if/return mintát
+          fixed_txt = re.sub(r"(\b(?:if|while)\s*\(\s*)0(\s*[<>=!]+)", r"\1ksu_seccomp_filter_count_zero(NULL)\2", new_txt)
+          if fixed_txt != new_txt:
+              new_txt = fixed_txt
+              changed = True
+          if new_txt != txt or changed:
               ap.write_text(new_txt)
-              print("Patched drivers/kernelsu/policy/app_profile.c filter_count for 4.19")
+              print("Patched drivers/kernelsu/policy/app_profile.c safely for 4.19")
           PYEOF
           fi
 
