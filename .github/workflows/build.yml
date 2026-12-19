@@ -109,11 +109,11 @@ jobs:
           if '#include "manager/manager_identity.h"' not in suc_txt:
               suc_txt = '#include "manager/manager_identity.h"\n' + suc_txt
           suc_txt, c6 = re.subn(
-              r'!ksu_is_allow_uid_for_current\(([^)]+)\)',
-              r'(!ksu_is_allow_uid_for_current(\1) && !is_manager())',
+              r'!ksu_is_allow_uid_for_current\(current_uid\(\)\.val\)',
+              '(!ksu_is_allow_uid_for_current(current_uid().val) && !is_manager())',
               suc_txt
           )
-          assert c6 > 0, "Nem talalhato ksu_is_allow_uid_for_current a sucompat.c-ben!"
+          assert c6 > 0, "Nem talalhato ksu_is_allow_uid_for_current(current_uid().val) a sucompat.c-ben!"
           suc.write_text(suc_txt)
           print(f"Successfully patched sucompat.c ({c6}x) to allow is_manager() for su!")
           EOF
