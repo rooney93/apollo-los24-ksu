@@ -2,6 +2,12 @@ name: Build Apollo LOS 24 KernelSU Next
 
 on:
   workflow_dispatch:
+    inputs:
+      ksu_ref:
+        description: "Opcinalis fix commit/tag a ksu_src repohoz (ures = auto UAPI 5 keresese)"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   build:
@@ -22,29 +28,21 @@ jobs:
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Integrate KernelSU Next (Universal LOS 24) & Apply Manual Hooks
+      - name: Integrate KernelSU Next (UAPI 5 compatible) & Apply Manual Hooks
         run: |
-          cd kernel
-          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
-          if [ -z "$TARGET_COMMIT" ]; then
-            TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
-          fi
-          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
-          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
-          test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
-
+          set -euo pipefail
           GH="https://github.com"
           APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
           curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
-          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
+          test -s /tmp/ksu_mgr.apk
 
-          python3 - << 'EOF'
-          import struct, hashlib, pathlib, re
-
+          # 1. Manager APK alairas (cert DER SHA-256 + meret) kinyerese
+          read -r CERT_SIZE CERT_HASH < <(python3 - << 'EOF'
+          import struct, hashlib, pathlib
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
           magic = b"APK Sig Block 42"
           idx = data.rfind(magic)
-          assert idx != -1, "APK Signing Block nem talalhato!"
+          assert idx != -1, "APK Signing Block nem talalhato"
           block_size = struct.unpack("<Q", data[idx-8:idx])[0]
           block_start = idx + 16 - block_size - 8
           pos = block_start + 8
@@ -64,50 +62,59 @@ jobs:
                   cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
                   break
               pos += 8 + pair_len
+          assert cert_der and len(cert_der) > 200
+          print(hex(len(cert_der)), hashlib.sha256(cert_der).hexdigest())
+          EOF
+          )
+          echo "CERT_SIZE=$CERT_SIZE CERT_HASH=$CERT_HASH"
 
-          assert cert_der is not None and len(cert_der) > 200, "Nem sikerult kiolvasni a tanusitvanyt!"
-          h = hashlib.sha256(cert_der).hexdigest()
-          s = hex(len(cert_der))
-          print(f"EXTRACTED CERT -> SIZE={s}, HASH={h}")
+          # 2. UAPI 5-kompatibilis ksu_src commit kivalasztasa (ha nincs fix ref megadva)
+          cd ksu_src
+          if [ -n "${{ inputs.ksu_ref }}" ]; then
+            git checkout "${{ inputs.ksu_ref }}"
+          else
+            CANDIDATES=$(git log -n 40 --format="%H")
+            CHOSEN=""
+            for sha in $CANDIDATES; do
+              uapi=$(git show "$sha:kernel/include/uapi/supercall.h" 2>/dev/null | sed -n 's/.*KERNEL_SU_UAPI_VERSION[[:space:]]*\([0-9]\+\).*/\1/p' | head -n1 || true)
+              if [ "$uapi" = "5" ]; then
+                CHOSEN="$sha"
+                break
+              fi
+            done
+            if [ -n "$CHOSEN" ]; then
+              echo "=== AUTO-PINNED UAPI 5 COMMIT: $CHOSEN ==="
+              git checkout "$CHOSEN"
+            else
+              echo "FIGYELEM: Nem talaltam UAPI 5 commitot az utolso 40-ben, marad a HEAD."
+            fi
+          fi
+          cd ../kernel
 
-          # 1. Kbuild alairas frissitese a letoltott APK pontos meretevel es SHA-256 hash-evel
+          # 3. setup.sh futtatasa a kivalasztott ksu_src allapoton
+          bash ../ksu_src/kernel/setup.sh
+          test -f drivers/kernelsu/Kconfig
+
+          # 4. Kbuild alairas frissitese (celzottan, vak apk_sign.c regex nelkul)
+          python3 - << EOF
+          import pathlib, re
           kb = pathlib.Path("drivers/kernelsu/Kbuild")
           txt = kb.read_text()
-          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
-          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
-          assert c1 > 0 and c2 > 0, "Nem sikerult frissiteni a SIZE vagy HASH erteket a Kbuild-ben!"
+          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>${CERT_SIZE}", txt)
+          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>${CERT_HASH}", txt)
+          assert c1 > 0 and c2 > 0, "Kbuild SIZE/HASH csere sikertelen"
           kb.write_text(txt)
-
-          # 2. apk_sign.c celzott frissitese (csak az EXPECTED_SIZE / EXPECTED_HASH sorokra, vak 0x3xx regex nelkul)
-          as_file = pathlib.Path("drivers/kernelsu/manager/apk_sign.c")
-          if as_file.exists():
-              as_txt = as_file.read_text()
-              as_txt_new, c3 = re.subn(
-                  r"(#define\s+EXPECTED_SIZE\s+)0x[0-9a-fA-F]+",
-                  r"\g<1>" + s,
-                  as_txt,
-              )
-              as_txt_new, c4 = re.subn(
-                  r'(#define\s+EXPECTED_HASH\s+")[0-9a-fA-F]{64}(")',
-                  r"\g<1>" + h + r"\g<2>",
-                  as_txt_new,
-              )
-              if c3 > 0 or c4 > 0:
-                  as_file.write_text(as_txt_new)
-                  print(f"Updated apk_sign.c defines (SIZE={c3}, HASH={c4})")
-              else:
-                  print("No EXPECTED_SIZE/EXPECTED_HASH defines found in apk_sign.c (using Kbuild values)")
-
-          print("Manager signature patch applied cleanly (UAPI left untouched).")
           EOF
 
-          grep -n -C 3 "KSU_NEXT_MANAGER_" drivers/kernelsu/Kbuild || true
-          grep -n -C 3 "EXPECTED_" drivers/kernelsu/manager/apk_sign.c || true
-          git diff drivers/kernelsu/ || true
+          # Ellenorzes: tenyleg 5-e a driver UAPI verzioja
+          grep -n "KERNEL_SU_UAPI_VERSION" drivers/kernelsu/include/uapi/supercall.h || true
+          git diff drivers/kernelsu/Kbuild || true
+
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
         run: |
+          set -euo pipefail
           cd kernel
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             vendor/kona-perf_defconfig \
@@ -119,8 +126,7 @@ jobs:
             -e CONFIG_KSU_MANUAL_HOOK \
             -d CONFIG_KSU_KPROBE_HOOKS
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep "CONFIG_KSU" out/.config || true
-          grep -q "CONFIG_KSU=y" out/.config || (echo "HIBA: CONFIG_KSU nincs bekapcsolva!" && exit 1)
+          grep -q "CONFIG_KSU=y" out/.config
           make -j$(nproc) O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
@@ -129,6 +135,7 @@ jobs:
 
       - name: Package AnyKernel3 ZIP
         run: |
+          set -euo pipefail
           cd AnyKernel3
           rm -rf .git modules patch ramdisk README.md
           sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
