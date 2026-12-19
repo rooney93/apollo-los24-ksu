@@ -31,7 +31,7 @@ jobs:
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Integrate KernelSU Next (UAPI 5 compatible), Patch 4.19 & Apply Manual Hooks
+      - name: Integrate KernelSU Next, Patch 4.19 & Apply Hooks
         run: |
           set -euo pipefail
           GH="https://github.com"
@@ -73,22 +73,6 @@ jobs:
           cd ksu_src
           if [ -n "${{ inputs.ksu_ref }}" ]; then
             git checkout "${{ inputs.ksu_ref }}"
-          else
-            CANDIDATES=$(git log -n 40 --format="%H")
-            CHOSEN=""
-            for sha in $CANDIDATES; do
-              uapi=$(git show "$sha:kernel/include/uapi/supercall.h" 2>/dev/null | sed -n 's/.*KERNEL_SU_UAPI_VERSION[[:space:]]*\([0-9]\+\).*/\1/p' | head -n1 || true)
-              if [ "$uapi" = "5" ]; then
-                CHOSEN="$sha"
-                break
-              fi
-            done
-            if [ -n "$CHOSEN" ]; then
-              echo "=== AUTO-PINNED UAPI 5 COMMIT: $CHOSEN ==="
-              git checkout "$CHOSEN"
-            else
-              echo "FIGYELEM: Nem talaltam UAPI 5 commitot az utolso 40-ben, marad a HEAD."
-            fi
           fi
           cd ../kernel
 
@@ -235,9 +219,29 @@ jobs:
               return wrapped;
           }
           EOF
-            echo "Replaced drivers/kernelsu/infra/file_wrapper.c"
-          else
-            echo "INFO: drivers/kernelsu/infra nem talalhato, skip."
+            grep -q "ksu_file_wrap" drivers/kernelsu/infra/file_wrapper.c
+            echo "Replaced drivers/kernelsu/infra/file_wrapper.c cleanly"
+
+            if [ -f drivers/kernelsu/infra/seccomp_cache.c ]; then
+              python3 - << 'EOF'
+              import pathlib
+              sc = pathlib.Path("drivers/kernelsu/infra/seccomp_cache.c")
+              txt = sc.read_text()
+              if "SECCOMP_ARCH_NATIVE_NR" in txt and "#ifndef SECCOMP_ARCH_NATIVE_NR" not in txt:
+                  guard = (
+                      "#include <asm/unistd.h>\n"
+                      "#ifndef SECCOMP_ARCH_NATIVE_NR\n"
+                      "#ifdef __NR_syscalls\n"
+                      "#define SECCOMP_ARCH_NATIVE_NR __NR_syscalls\n"
+                      "#else\n"
+                      "#define SECCOMP_ARCH_NATIVE_NR 512\n"
+                      "#endif\n"
+                      "#endif\n"
+                  )
+                  sc.write_text(guard + txt)
+                  print("Patched drivers/kernelsu/infra/seccomp_cache.c with SECCOMP_ARCH_NATIVE_NR fallback")
+              EOF
+            fi
           fi
 
           python3 ../apply_hooks.py
