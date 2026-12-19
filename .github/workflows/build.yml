@@ -50,6 +50,8 @@ jobs:
           git -C ksu_src rev-parse HEAD
 
       - name: Integrate KernelSU-Next and apply 4.19 compatibility adjustments
+        env:
+          KSU_REF: ${{ inputs.ksu_ref }}
         run: |
           set -euo pipefail
           GH="https://github.com"
