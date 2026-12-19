@@ -1,4 +1,4 @@
-name: Inspect supercall.c
+name: Inspect seccomp_cache.c
 
 on:
   workflow_dispatch:
@@ -7,9 +7,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Inspect supercall.c
+      - name: Inspect seccomp_cache
         run: |
           GH="https://github.com"
           git clone --depth=1 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          cat ksu_src/kernel/supercall/supercall.c
+          cat ksu_src/kernel/infra/seccomp_cache.c
+          echo "=== HOOK_MANAGER.C ==="
+          grep -rn -C 10 "install_fd" ksu_src/kernel/
           exit 1
