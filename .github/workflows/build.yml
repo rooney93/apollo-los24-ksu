@@ -272,6 +272,24 @@ jobs:
             echo "Stubbed drivers/kernelsu/manager/pkg_observer.c for 4.19 fsnotify compatibility"
           fi
 
+          if [ -f drivers/kernelsu/policy/allowlist.c ]; then
+            python3 - << 'PYEOF'
+          import pathlib
+          al = pathlib.Path("drivers/kernelsu/policy/allowlist.c")
+          txt = al.read_text()
+          changed = False
+          if "#include <linux/sched/task.h>" not in txt:
+              txt = "#include <linux/sched/task.h>\n" + txt
+              changed = True
+          if "TWA_RESUME" in txt:
+              txt = txt.replace("TWA_RESUME", "0")
+              changed = True
+          if changed:
+              al.write_text(txt)
+              print("Patched drivers/kernelsu/policy/allowlist.c for 4.19")
+          PYEOF
+          fi
+
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
