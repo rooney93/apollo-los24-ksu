@@ -242,6 +242,18 @@ jobs:
               print("Patched drivers/kernelsu/infra/seccomp_cache.c with SECCOMP_ARCH_NATIVE_NR fallback")
           PYEOF
             fi
+
+            if [ -f drivers/kernelsu/infra/su_mount_ns.c ]; then
+              python3 - << 'PYEOF'
+          import pathlib
+          sm = pathlib.Path("drivers/kernelsu/infra/su_mount_ns.c")
+          txt = sm.read_text()
+          new_txt = txt.replace("<uapi/linux/mount.h>", "<linux/mount.h>")
+          if new_txt != txt:
+              sm.write_text(new_txt)
+              print("Patched drivers/kernelsu/infra/su_mount_ns.c include to <linux/mount.h>")
+          PYEOF
+            fi
           fi
 
           python3 ../apply_hooks.py
