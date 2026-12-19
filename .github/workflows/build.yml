@@ -1,234 +1,162 @@
-name: Build Apollo LOS 24 KernelSU Next
+name: Build Apollo LOS 24 KernelSU-Next
 
 on:
   workflow_dispatch:
     inputs:
       ksu_ref:
-        description: "Opcinalis fix commit/tag a ksu_src repohoz (ures = auto UAPI 5 keresese)"
+        description: "KernelSU-Next commit/tag (default: verified legacy SELinux compatibility commit)"
         required: false
-        default: ""
+        default: "80bfcb7fd673921334a6773dcfc61bfbe4fbb07b"
         type: string
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout workflow repo
+      - name: Checkout build workflow repository
         uses: actions/checkout@v5
 
       - name: Install build dependencies
         run: |
           set -euo pipefail
           sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*mssql*
-          sudo apt-get update || true
-          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi apksigner
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential clang lld llvm cpio curl flex git \
+            libelf-dev libssl-dev python3 unzip zip \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi apksigner
 
-      - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
+      - name: Fetch Apollo LineageOS kernel, KernelSU-Next and AnyKernel3
         run: |
           set -euo pipefail
           GH="https://github.com"
-          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+
+          git clone --depth=1 -b lineage-24.0 \
+            "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
+
+          git clone "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          KSU_REF="${{ inputs.ksu_ref }}"
+          test -n "$KSU_REF"
+          git -C ksu_src checkout --detach "$KSU_REF"
+
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Integrate KernelSU Next, Patch 4.19 & Apply Hooks
+          echo "Kernel commit:"
+          git -C kernel rev-parse HEAD
+          echo "KernelSU-Next commit:"
+          git -C ksu_src rev-parse HEAD
+
+      - name: Integrate KernelSU-Next and apply 4.19 compatibility adjustments
         run: |
           set -euo pipefail
           GH="https://github.com"
           APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
+
           curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
           test -s /tmp/ksu_mgr.apk
 
-          read -r CERT_SIZE CERT_HASH < <(python3 - << 'EOF'
-          import struct, hashlib, pathlib
+          read -r CERT_SIZE CERT_HASH < <(python3 - <<'PY'
+          import struct
+          import hashlib
+          import pathlib
+
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
           magic = b"APK Sig Block 42"
           idx = data.rfind(magic)
-          assert idx != -1, "APK Signing Block nem talalhato"
-          block_size = struct.unpack("<Q", data[idx-8:idx])[0]
+          if idx < 0:
+              raise SystemExit("APK Signing Block not found")
+
+          block_size = struct.unpack("<Q", data[idx - 8:idx])[0]
           block_start = idx + 16 - block_size - 8
           pos = block_start + 8
           cert_der = None
+
           while pos < idx - 8:
-              pair_len = struct.unpack("<Q", data[pos:pos+8])[0]
-              pair_id = struct.unpack("<I", data[pos+8:pos+12])[0]
-              pair_val = data[pos+12:pos+8+pair_len]
+              pair_len = struct.unpack("<Q", data[pos:pos + 8])[0]
+              pair_id = struct.unpack("<I", data[pos + 8:pos + 12])[0]
+              pair_val = data[pos + 12:pos + 8 + pair_len]
+
               if pair_id in (0x7109871a, 0xf05368c0):
-                  s_len = struct.unpack("<I", pair_val[4:8])[0]
-                  signer = pair_val[8:8+s_len]
-                  sd_len = struct.unpack("<I", signer[0:4])[0]
-                  signed_data = signer[4:4+sd_len]
+                  signer_len = struct.unpack("<I", pair_val[4:8])[0]
+                  signer = pair_val[8:8 + signer_len]
+                  signed_data_len = struct.unpack("<I", signer[0:4])[0]
+                  signed_data = signer[4:4 + signed_data_len]
                   digests_len = struct.unpack("<I", signed_data[0:4])[0]
                   certs_off = 4 + digests_len
-                  first_cert_len = struct.unpack("<I", signed_data[certs_off+4:certs_off+8])[0]
-                  cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
+                  first_cert_len = struct.unpack(
+                      "<I", signed_data[certs_off + 4:certs_off + 8]
+                  )[0]
+                  cert_der = signed_data[
+                      certs_off + 8:certs_off + 8 + first_cert_len
+                  ]
                   break
+
               pos += 8 + pair_len
-          assert cert_der and len(cert_der) > 200
+
+          if not cert_der or len(cert_der) <= 200:
+              raise SystemExit("Could not extract APK signing certificate")
+
           print(hex(len(cert_der)), hashlib.sha256(cert_der).hexdigest())
-          EOF
+          PY
           )
-          echo "CERT_SIZE=$CERT_SIZE CERT_HASH=$CERT_HASH"
+
+          echo "Manager certificate size: $CERT_SIZE"
+          echo "Manager certificate SHA-256: $CERT_HASH"
 
           cd ksu_src
-          if [ -n "${{ inputs.ksu_ref }}" ]; then
-            git checkout "${{ inputs.ksu_ref }}"
-          fi
+          bash kernel/setup.sh
           cd ../kernel
 
-          bash ../ksu_src/kernel/setup.sh
           test -f drivers/kernelsu/Kconfig
+          test -f drivers/kernelsu/Kbuild
 
-          python3 - << EOF
-          import pathlib, re
-          kb = pathlib.Path("drivers/kernelsu/Kbuild")
-          txt = kb.read_text()
-          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", rf"\g<1>${CERT_SIZE}", txt)
-          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", rf"\g<1>${CERT_HASH}", txt)
-          assert c1 > 0 and c2 > 0, "Kbuild SIZE/HASH csere sikertelen"
-          kb.write_text(txt)
-          EOF
+          python3 - "$CERT_SIZE" "$CERT_HASH" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          cert_size, cert_hash = sys.argv[1], sys.argv[2]
+          path = pathlib.Path("drivers/kernelsu/Kbuild")
+          text = path.read_text()
+
+          text, size_count = re.subn(
+              r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+",
+              lambda m: m.group(1) + cert_size,
+              text,
+          )
+          text, hash_count = re.subn(
+              r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}",
+              lambda m: m.group(1) + cert_hash,
+              text,
+          )
+
+          if size_count != 1 or hash_count != 1:
+              raise SystemExit(
+                  f"Manager certificate replacement failed: "
+                  f"SIZE={size_count}, HASH={hash_count}"
+              )
+
+          path.write_text(text)
+          PY
+
+          # The selected KernelSU-Next legacy commit contains its own
+          # legacy SELinux policydb path. Do not add fake forward declarations
+          # or the ineffective selinux_state compatibility stub here.
 
           if [ -d drivers/kernelsu/infra ]; then
-            cat << 'EOF' > drivers/kernelsu/infra/file_wrapper.c
-          #include <linux/fs.h>
-          #include <linux/file.h>
-          #include <linux/slab.h>
-          #include <linux/anon_inodes.h>
-          #include <linux/version.h>
-          #include <linux/poll.h>
-          #include <linux/uio.h>
-
-          struct ksu_file_wrapper {
-              struct file *orig;
-              struct file_operations ops;
-          };
-
-          static int ksu_wrapper_open(struct inode *inode, struct file *file)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (w && w->orig && w->orig->f_op && w->orig->f_op->open)
-                  return w->orig->f_op->open(inode, w->orig);
-              return 0;
-          }
-
-          static int ksu_wrapper_release(struct inode *inode, struct file *file)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w)
-                  return 0;
-              if (w->orig) {
-                  if (w->orig->f_op && w->orig->f_op->release)
-                      w->orig->f_op->release(inode, w->orig);
-                  fput(w->orig);
-              }
-              kfree(w);
-              return 0;
-          }
-
-          static ssize_t ksu_wrapper_read(struct file *file, char __user *buf, size_t count, loff_t *ppos)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->read)
-                  return -EINVAL;
-              return w->orig->f_op->read(w->orig, buf, count, ppos);
-          }
-
-          static ssize_t ksu_wrapper_write(struct file *file, const char __user *buf, size_t count, loff_t *ppos)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->write)
-                  return -EINVAL;
-              return w->orig->f_op->write(w->orig, buf, count, ppos);
-          }
-
-          static __poll_t ksu_wrapper_poll(struct file *file, struct poll_table_struct *wait)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->poll)
-                  return 0;
-              return w->orig->f_op->poll(w->orig, wait);
-          }
-
-          static long ksu_wrapper_unlocked_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->unlocked_ioctl)
-                  return -ENOTTY;
-              return w->orig->f_op->unlocked_ioctl(w->orig, cmd, arg);
-          }
-
-          #ifdef CONFIG_COMPAT
-          static long ksu_wrapper_compat_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->compat_ioctl)
-                  return -ENOTTY;
-              return w->orig->f_op->compat_ioctl(w->orig, cmd, arg);
-          }
-          #endif
-
-          static loff_t ksu_wrapper_llseek(struct file *file, loff_t offset, int whence)
-          {
-              struct ksu_file_wrapper *w = file->private_data;
-              if (!w || !w->orig || !w->orig->f_op || !w->orig->f_op->llseek)
-                  return -ESPIPE;
-              return w->orig->f_op->llseek(w->orig, offset, whence);
-          }
-
-          struct file *ksu_file_wrap(struct file *orig)
-          {
-              struct ksu_file_wrapper *w;
-              struct file *wrapped;
-
-              if (IS_ERR_OR_NULL(orig))
-                  return orig;
-
-              w = kzalloc(sizeof(*w), GFP_KERNEL);
-              if (!w)
-                  return ERR_PTR(-ENOMEM);
-
-              get_file(orig);
-              w->orig = orig;
-
-              w->ops.open = ksu_wrapper_open;
-              w->ops.release = ksu_wrapper_release;
-              if (orig->f_op) {
-                  if (orig->f_op->read)
-                      w->ops.read = ksu_wrapper_read;
-                  if (orig->f_op->write)
-                      w->ops.write = ksu_wrapper_write;
-                  if (orig->f_op->poll)
-                      w->ops.poll = ksu_wrapper_poll;
-                  if (orig->f_op->unlocked_ioctl)
-                      w->ops.unlocked_ioctl = ksu_wrapper_unlocked_ioctl;
-          #ifdef CONFIG_COMPAT
-                  if (orig->f_op->compat_ioctl)
-                      w->ops.compat_ioctl = ksu_wrapper_compat_ioctl;
-          #endif
-                  if (orig->f_op->llseek)
-                      w->ops.llseek = ksu_wrapper_llseek;
-              }
-
-              wrapped = anon_inode_getfile("[ksu_wrapper]", &w->ops, w, orig->f_flags);
-              if (IS_ERR(wrapped)) {
-                  fput(orig);
-                  kfree(w);
-                  return wrapped;
-              }
-              return wrapped;
-          }
-          EOF
-            grep -q "ksu_file_wrap" drivers/kernelsu/infra/file_wrapper.c
-            echo "Replaced drivers/kernelsu/infra/file_wrapper.c cleanly"
-
             if [ -f drivers/kernelsu/infra/seccomp_cache.c ]; then
-              python3 - << 'PYEOF'
+              python3 - <<'PY'
           import pathlib
-          sc = pathlib.Path("drivers/kernelsu/infra/seccomp_cache.c")
-          txt = sc.read_text()
-          if "SECCOMP_ARCH_NATIVE_NR" in txt and "#ifndef SECCOMP_ARCH_NATIVE_NR" not in txt:
-              guard = (
+
+          path = pathlib.Path("drivers/kernelsu/infra/seccomp_cache.c")
+          text = path.read_text()
+
+          if "SECCOMP_ARCH_NATIVE_NR" in text and \
+             "#ifndef SECCOMP_ARCH_NATIVE_NR" not in text:
+              fallback = (
                   "#include <asm/unistd.h>\n"
                   "#ifndef SECCOMP_ARCH_NATIVE_NR\n"
                   "#ifdef __NR_syscalls\n"
@@ -238,162 +166,105 @@ jobs:
                   "#endif\n"
                   "#endif\n"
               )
-              sc.write_text(guard + txt)
-              print("Patched drivers/kernelsu/infra/seccomp_cache.c with SECCOMP_ARCH_NATIVE_NR fallback")
-          PYEOF
+              path.write_text(fallback + text)
+              print("Added SECCOMP_ARCH_NATIVE_NR fallback")
+          PY
             fi
 
             if [ -f drivers/kernelsu/infra/su_mount_ns.c ]; then
-              python3 - << 'PYEOF'
-          import pathlib
-          sm = pathlib.Path("drivers/kernelsu/infra/su_mount_ns.c")
-          txt = sm.read_text()
-          new_txt = txt.replace("<uapi/linux/mount.h>", "<linux/mount.h>")
-          if new_txt != txt:
-              sm.write_text(new_txt)
-              print("Patched drivers/kernelsu/infra/su_mount_ns.c include to <linux/mount.h>")
-          PYEOF
+              sed -i 's|<uapi/linux/mount.h>|<linux/mount.h>|g' \
+                drivers/kernelsu/infra/su_mount_ns.c
             fi
           fi
 
-          if [ -f drivers/kernelsu/manager/pkg_observer.c ]; then
-            cat << 'EOF' > drivers/kernelsu/manager/pkg_observer.c
-          #include <linux/version.h>
-          #include <linux/types.h>
-
-          void ksu_pkg_observer_init(void)
-          {
-          }
-
-          void ksu_pkg_observer_exit(void)
-          {
-          }
-          EOF
-            echo "Stubbed drivers/kernelsu/manager/pkg_observer.c for 4.19 fsnotify compatibility"
-          fi
-
           if [ -f drivers/kernelsu/policy/allowlist.c ]; then
-            python3 - << 'PYEOF'
+            python3 - <<'PY'
           import pathlib
-          al = pathlib.Path("drivers/kernelsu/policy/allowlist.c")
-          txt = al.read_text()
-          changed = False
-          if "#include <linux/sched/task.h>" not in txt:
-              txt = "#include <linux/sched/task.h>\n" + txt
-              changed = True
-          if "TWA_RESUME" in txt:
-              txt = txt.replace("TWA_RESUME", "0")
-              changed = True
-          if changed:
-              al.write_text(txt)
-              print("Patched drivers/kernelsu/policy/allowlist.c for 4.19")
-          PYEOF
+
+          path = pathlib.Path("drivers/kernelsu/policy/allowlist.c")
+          text = path.read_text()
+          original = text
+
+          if "#include <linux/sched/task.h>" not in text:
+              text = "#include <linux/sched/task.h>\n" + text
+
+          text = text.replace("TWA_RESUME", "0")
+
+          if text != original:
+              path.write_text(text)
+              print("Applied legacy allowlist compatibility adjustment")
+          PY
           fi
 
-          if [ -f drivers/kernelsu/policy/app_profile.c ]; then
-            python3 - << 'PYEOF'
-          import pathlib, re
-          ap = pathlib.Path("drivers/kernelsu/policy/app_profile.c")
-          txt = ap.read_text()
-          dummy_decl = (
-              "#include <linux/types.h>\n"
-              "#include <linux/atomic.h>\n"
-              "static atomic_t ksu_seccomp_filter_count_dummy = ATOMIC_INIT(0);\n"
-          )
-          new_txt = txt
-          new_txt = re.sub(
-              r"&\s*(?:0|ksu_seccomp_filter_count_dummy)\b",
-              "&ksu_seccomp_filter_count_dummy",
-              new_txt,
-          )
-          new_txt = re.sub(
-              r"&\s*([a-zA-Z_][a-zA-Z0-9_]*(?:\s*(?:->|\.)\s*[a-zA-Z_][a-zA-Z0-9_]*)*)\s*(?:->|\.)\s*filter_count\b",
-              "&ksu_seccomp_filter_count_dummy",
-              new_txt,
-          )
-          new_txt = re.sub(
-              r"([a-zA-Z_][a-zA-Z0-9_]*(?:\s*(?:->|\.)\s*[a-zA-Z_][a-zA-Z0-9_]*)*)\s*(?:->|\.)\s*filter_count\b",
-              "0",
-              new_txt,
-          )
-          if "ksu_seccomp_filter_count_dummy" in new_txt and "ksu_seccomp_filter_count_dummy = ATOMIC_INIT(0);" not in new_txt:
-              new_txt = dummy_decl + new_txt
-          if new_txt != txt:
-              ap.write_text(new_txt)
-              print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with linux/atomic.h)")
-          PYEOF
+          # Do not stub pkg_observer.c or rewrite app_profile.c automatically:
+          # those changes can silently remove functionality. If either file
+          # fails on this kernel, handle its exact compiler diagnostic first.
+
+          if [ -f ../apply_hooks.py ]; then
+            python3 ../apply_hooks.py
+          else
+            echo "apply_hooks.py not found; skipping optional hook patch script"
           fi
 
-          if [ -f drivers/kernelsu/selinux/rules.c ]; then
-            python3 - << 'PYEOF'
-          import pathlib
-          sr = pathlib.Path("drivers/kernelsu/selinux/rules.c")
-          txt = sr.read_text()
-          guard = (
-              "#include <linux/version.h>\n"
-              "#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0)\n"
-              "struct selinux_policy;\n"
-              "#endif\n"
-          )
-          new_txt = txt
-          if "struct selinux_policy;" not in new_txt:
-              new_txt = guard + new_txt
-          # 4.19-ben a selinux_state-nek nincs .policy tagja; a rules.c-ben ha előfordul,
-          # ellenőrizzük, hogy ne álljon meg azonnal a struktúrahiányon
-          if "selinux_state" in new_txt and "ksu_selinux_419_compat" not in new_txt:
-              compat = (
-                  "\n/* ksu_selinux_419_compat */\n"
-                  "#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0)\n"
-                  "#ifndef selinux_state_policy_compat\n"
-                  "#define selinux_state_policy_compat 1\n"
-                  "#endif\n"
-                  "#endif\n"
-              )
-              new_txt = new_txt + compat
-          if new_txt != txt:
-              sr.write_text(new_txt)
-              print("Added forward declaration guard to drivers/kernelsu/selinux/rules.c")
-          PYEOF
-          fi
-
-          python3 ../apply_hooks.py
-
-      - name: Configure and Compile Kernel
+      - name: Configure Apollo kernel
         run: |
           set -euo pipefail
           cd kernel
+
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             vendor/kona-perf_defconfig \
             vendor/xiaomi/sm8250-common.config \
             vendor/xiaomi/apollo.config
+
           scripts/config --file out/.config \
             -e CONFIG_OVERLAY_FS \
             -e CONFIG_EXT4_FS \
             -e CONFIG_KPROBES \
-            -e CONFIG_KSU
-          scripts/config --file out/.config -e CONFIG_KSU_MANUAL_HOOK || true
+            -e CONFIG_KSU \
+            -e CONFIG_KSU_MANUAL_HOOK
+
           scripts/config --file out/.config -d CONFIG_KSU_KPROBE_HOOKS || true
+
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep -q "CONFIG_KSU=y" out/.config
+
+          grep -q '^CONFIG_KSU=y$' out/.config
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' out/.config
+
+          echo "KernelSU config:"
+          grep -E 'CONFIG_KSU|CONFIG_KPROBES' out/.config
+
+      - name: Compile Apollo kernel
+        run: |
+          set -euo pipefail
+          cd kernel
+
           set +e
-          make -j$(nproc) O=out ARCH=arm64 \
+          make -j"$(nproc)" O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             Image.gz dtbs 2>&1 | tee /tmp/kbuild.log
           RC=${PIPESTATUS[0]}
           set -e
+
           if [ "$RC" -ne 0 ]; then
-            echo "=== LAST 80 ERROR/FAIL LINES ==="
-            grep -iE "error:|undefined reference|failed|ld\.lld" /tmp/kbuild.log | tail -n 80 || true
+            echo "=== COMPILER ERRORS ==="
+            grep -n -B3 -A5 -iE \
+              'error:|undefined reference|fatal error:|ld\.lld:|No rule to make target' \
+              /tmp/kbuild.log | tail -n 240 || true
             exit "$RC"
           fi
 
-      - name: Package AnyKernel3 ZIP
+          test -s out/arch/arm64/boot/Image.gz
+          test -d out/arch/arm64/boot/dts/vendor/qcom
+
+      - name: Package Apollo AnyKernel3 ZIP
         run: |
           set -euo pipefail
           cd AnyKernel3
+
           rm -rf .git modules patch ramdisk README.md
+
           sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
           sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
           sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
@@ -401,12 +272,33 @@ jobs:
           sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
           sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
           sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
-          cp ../kernel/out/arch/arm64/boot/Image.gz .
-          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
-          zip -r9 ../KernelSU-Next-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
 
-      - name: Upload Kernel ZIP
+          cp ../kernel/out/arch/arm64/boot/Image.gz .
+
+          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom \
+            -type f -name '*.dtb' -print0 \
+            | sort -z \
+            | xargs -0 cat > dtb
+
+          test -s Image.gz
+          test -s dtb
+
+          zip -r9 ../KernelSU-Next-Apollo-LOS24.zip . \
+            -x '.git/*' 'README.md' '*placeholder*'
+
+      - name: Upload kernel ZIP
         uses: actions/upload-artifact@v5
         with:
           name: KernelSU-Next-Apollo-LOS24
           path: KernelSU-Next-Apollo-LOS24.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: Apollo-KernelSU-Next-build-log
+          path: /tmp/kbuild.log
+          if-no-files-found: ignore
+          retention-days: 7
