@@ -295,10 +295,6 @@ jobs:
           import pathlib, re
           ap = pathlib.Path("drivers/kernelsu/policy/app_profile.c")
           txt = ap.read_text()
-          lines = txt.splitlines(keepends=True)
-          print("=== app_profile.c lines 98-115 BEFORE ===")
-          print("".join(lines[97:115]))
-
           dummy_decl = (
               "#include <linux/types.h>\n"
               "#include <linux/atomic.h>\n"
@@ -325,6 +321,38 @@ jobs:
           if new_txt != txt:
               ap.write_text(new_txt)
               print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with linux/atomic.h)")
+          PYEOF
+          fi
+
+          if [ -f drivers/kernelsu/selinux/rules.c ]; then
+            python3 - << 'PYEOF'
+          import pathlib
+          sr = pathlib.Path("drivers/kernelsu/selinux/rules.c")
+          txt = sr.read_text()
+          guard = (
+              "#include <linux/version.h>\n"
+              "#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0)\n"
+              "struct selinux_policy;\n"
+              "#endif\n"
+          )
+          new_txt = txt
+          if "struct selinux_policy;" not in new_txt:
+              new_txt = guard + new_txt
+          # 4.19-ben a selinux_state-nek nincs .policy tagja; a rules.c-ben ha előfordul,
+          # ellenőrizzük, hogy ne álljon meg azonnal a struktúrahiányon
+          if "selinux_state" in new_txt and "ksu_selinux_419_compat" not in new_txt:
+              compat = (
+                  "\n/* ksu_selinux_419_compat */\n"
+                  "#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 6, 0)\n"
+                  "#ifndef selinux_state_policy_compat\n"
+                  "#define selinux_state_policy_compat 1\n"
+                  "#endif\n"
+                  "#endif\n"
+              )
+              new_txt = new_txt + compat
+          if new_txt != txt:
+              sr.write_text(new_txt)
+              print("Added forward declaration guard to drivers/kernelsu/selinux/rules.c")
           PYEOF
           fi
 
