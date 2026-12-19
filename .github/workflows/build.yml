@@ -18,11 +18,14 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
+          set -euo pipefail
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*mssql*
+          sudo apt-get update || true
           sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi apksigner
 
       - name: Clone LineageOS 24.0 kernel, KernelSU-Next and AnyKernel3
         run: |
+          set -euo pipefail
           GH="https://github.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
@@ -106,49 +109,68 @@ jobs:
           import pathlib, re
 
           fw = pathlib.Path("drivers/kernelsu/infra/file_wrapper.c")
-          if fw.exists():
-              src = fw.read_text()
-
-              if "REMAP_FILE_DEDUP" in src and "#ifndef REMAP_FILE_DEDUP" not in src:
-                  guard = (
-                      "#include <linux/version.h>\n"
-                      "#ifndef REMAP_FILE_DEDUP\n"
-                      "#define REMAP_FILE_DEDUP (1 << 0)\n"
-                      "#endif\n"
-                  )
-                  src = guard + src
-
-              src = re.sub(
-                  r"(static\s+int\s+\w*iopoll\w*\([^)]*\)\s*\{.*?^\})",
-                  r"#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)\n\1\n#endif",
-                  src,
-                  flags=re.S | re.M,
-              )
-
-              src = re.sub(
-                  r"(\s*if\s*\(remap_flags\s*&\s*REMAP_FILE_DEDUP\)\s*\{.*?\n\s*\})",
-                  r"#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)\n\1\n#endif",
-                  src,
-                  flags=re.S,
-              )
-
-              src = re.sub(
-                  r"^([^\n]*\biopoll\b[^\n]*;)\s*$",
-                  r"#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)\n\1\n#endif",
-                  src,
-                  flags=re.M,
-              )
-              src = re.sub(
-                  r"^([^\n]*\bremap_file_range\b[^\n]*;)\s*$",
-                  r"#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)\n\1\n#endif",
-                  src,
-                  flags=re.M,
-              )
-
-              fw.write_text(src)
-              print("Patched drivers/kernelsu/infra/file_wrapper.c")
-          else:
+          if not fw.exists():
               print("INFO: drivers/kernelsu/infra/file_wrapper.c nem talalhato, skip.")
+              raise SystemExit(0)
+
+          src = fw.read_text()
+
+          # Előző próbálkozásokból maradt #if/#else/#endif sorok eltávolítása
+          src = re.sub(r"^\s*#(if|else|endif)\b.*$\n?", "", src, flags=re.M)
+
+          header_guard = (
+              "#include <linux/version.h>\n"
+              "#ifndef REMAP_FILE_DEDUP\n"
+              "#define REMAP_FILE_DEDUP (1 << 0)\n"
+              "#endif\n"
+          )
+          src = header_guard + src
+
+          lines = src.splitlines(keepends=True)
+          out = []
+          i = 0
+          while i < len(lines):
+              line = lines[i]
+              if "remap_file_range" in line and "(" in line and not line.strip().endswith(";"):
+                  brace = 0
+                  started = False
+                  block = []
+                  while i < len(lines):
+                      cur = lines[i]
+                      block.append(cur)
+                      brace += cur.count("{") - cur.count("}")
+                      if "{" in cur:
+                          started = True
+                      i += 1
+                      if started and brace <= 0:
+                          break
+                  m = re.search(r"([a-zA-Z0-9_]*remap_file_range[a-zA-Z0-9_]*)", "".join(block[:4]))
+                  fn_name = m.group(1) if m else "ksu_wrapper_remap_file_range"
+                  out.append("#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)\n")
+                  out.extend(block)
+                  out.append("#else\n")
+                  out.append(
+                      f"static loff_t {fn_name}(struct file *file_in, loff_t pos_in, "
+                      "struct file *file_out, loff_t pos_out, loff_t len, unsigned int remap_flags)\n"
+                      "{\n    return -EOPNOTSUPP;\n}\n"
+                  )
+                  out.append("#endif\n")
+                  continue
+
+              if ("iopoll" in line or "remap_file_range" in line) and (
+                  "ops." in line or "ops->" in line or "f_op->" in line
+              ):
+                  out.append("#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)\n")
+                  out.append(line)
+                  out.append("#endif\n")
+                  i += 1
+                  continue
+
+              out.append(line)
+              i += 1
+
+          fw.write_text("".join(out))
+          print("Patched drivers/kernelsu/infra/file_wrapper.c cleanly")
           EOF
 
           python3 ../apply_hooks.py
