@@ -1,4 +1,4 @@
-name: Inspect seccomp_cache.c
+name: Inspect sucompat.c
 
 on:
   workflow_dispatch:
@@ -7,11 +7,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: Inspect seccomp_cache
+      - name: Inspect sucompat.c
         run: |
           GH="https://github.com"
-          git clone --depth=1 -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          cat ksu_src/kernel/infra/seccomp_cache.c
-          echo "=== HOOK_MANAGER.C ==="
-          grep -rn -C 10 "install_fd" ksu_src/kernel/
+          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          TARGET_COMMIT=$(git -C ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
+          git -C ksu_src checkout "$TARGET_COMMIT"
+          cat ksu_src/kernel/feature/sucompat.c
           exit 1
