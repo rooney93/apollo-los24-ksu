@@ -2,37 +2,124 @@ name: Build Legacy Manager APK
 
 on:
   workflow_dispatch:
+    inputs:
+      ksu_ref:
+        description: "KernelSU-Next commit/tag/branch (pl. legacy vagy adott SHA)"
+        required: false
+        default: "legacy"
+        type: string
+      gradle_task:
+        description: "Gradle feladat (assembleRelease vagy assembleDebug)"
+        required: false
+        default: "assembleRelease"
+        type: string
 
 jobs:
   build-manager:
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout workflow repo
+        uses: actions/checkout@v5
+
       - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
+          distribution: "temurin"
+          java-version: "21"
 
-      - name: Clone KernelSU-Next at protocol v6 commit
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Clone KernelSU-Next
         run: |
+          set -euo pipefail
           GH="https://github.com"
-          git clone --depth=50 "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           cd ksu_src
-          COMMIT=$(git log --grep="33327\|protocol.*6\|legacy" -n 1 --format="%H")
-          if [ -z "$COMMIT" ]; then
-            COMMIT=$(git rev-list -n 1 --before="2026-04-01" HEAD)
-          fi
-          git checkout "$COMMIT"
+          git checkout "${{ inputs.ksu_ref }}"
+          git rev-parse --short HEAD
+
+      - name: Install required SDK/NDK packages
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" | tail -n 20
 
       - name: Build Manager APK
+        env:
+          KS_STORE_B64: ${{ secrets.KSU_KEYSTORE_B64 }}
+          KS_STORE_PASS: ${{ secrets.KSU_STORE_PASS }}
+          KS_KEY_ALIAS: ${{ secrets.KSU_KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.KSU_KEY_PASS }}
         run: |
-          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          set -euo pipefail
           cd ksu_src/manager
           chmod +x gradlew
-          ./gradlew assembleRelease
+
+          if [ -n "$KS_STORE_B64" ]; then
+            echo "$KS_STORE_B64" | base64 -d > /tmp/ksu.keystore
+            export ORG_GRADLE_PROJECT_KSU_STORE_FILE=/tmp/ksu.keystore
+            export ORG_GRADLE_PROJECT_KSU_STORE_PASSWORD="$KS_STORE_PASS"
+            export ORG_GRADLE_PROJECT_KSU_KEY_ALIAS="$KS_KEY_ALIAS"
+            export ORG_GRADLE_PROJECT_KSU_KEY_PASSWORD="$KS_KEY_PASS"
+          fi
+
+          ./gradlew "${{ inputs.gradle_task }}" --stacktrace
+
+          APK_PATH=$(find . -path "*/build/outputs/apk/*.apk" | sort | tail -n 1)
+          test -n "$APK_PATH" && test -s "$APK_PATH"
+          echo "BUILT_APK=$APK_PATH"
+          mkdir -p /tmp/out_apk
+          cp "$APK_PATH" /tmp/out_apk/
+
+          # Ha nem volt kulso keystore es release-t kertunk, alairjuk egy ideiglenes kulccsal,
+          # hogy telepithato legyen a keszuleken (a kernel Kbuild hash-t is ehhez kell igazitani).
+          FINAL_APK="/tmp/out_apk/$(basename "$APK_PATH")"
+          if [ -z "$KS_STORE_B64" ]; then
+            keytool -genkeypair -v \
+              -keystore /tmp/dev.keystore \
+              -storepass android -keypass android \
+              -alias ksu_dev \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=KSU Dev, OU=Apollo, O=Local, C=RS"
+            BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort | tail -n 1)
+            cp "$FINAL_APK" /tmp/unsigned.apk
+            "$BUILD_TOOLS/zipalign" -p -f 4 /tmp/unsigned.apk /tmp/aligned.apk
+            "$BUILD_TOOLS/apksigner" sign --ks /tmp/dev.keystore --ks-pass pass:android --key-pass pass:android --out "$FINAL_APK" /tmp/aligned.apk
+          fi
+
+          python3 - "$FINAL_APK" << 'EOF'
+          import struct, hashlib, pathlib, sys
+          data = pathlib.Path(sys.argv[1]).read_bytes()
+          magic = b"APK Sig Block 42"
+          idx = data.rfind(magic)
+          assert idx != -1, "APK Signing Block nem talalhato"
+          block_size = struct.unpack("<Q", data[idx-8:idx])[0]
+          block_start = idx + 16 - block_size - 8
+          pos = block_start + 8
+          cert_der = None
+          while pos < idx - 8:
+              pair_len = struct.unpack("<Q", data[pos:pos+8])[0]
+              pair_id = struct.unpack("<I", data[pos+8:pos+12])[0]
+              pair_val = data[pos+12:pos+8+pair_len]
+              if pair_id in (0x7109871a, 0xf05368c0):
+                  s_len = struct.unpack("<I", pair_val[4:8])[0]
+                  signer = pair_val[8:8+s_len]
+                  sd_len = struct.unpack("<I", signer[0:4])[0]
+                  signed_data = signer[4:4+sd_len]
+                  digests_len = struct.unpack("<I", signed_data[0:4])[0]
+                  certs_off = 4 + digests_len
+                  first_cert_len = struct.unpack("<I", signed_data[certs_off+4:certs_off+8])[0]
+                  cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
+                  break
+              pos += 8 + pair_len
+          assert cert_der and len(cert_der) > 100
+          print("MANAGER_CERT_SIZE=" + hex(len(cert_der)))
+          print("MANAGER_CERT_HASH=" + hashlib.sha256(cert_der).hexdigest())
+          EOF
 
       - name: Upload Manager APK
         uses: actions/upload-artifact@v5
         with:
           name: KernelSU-Next-Legacy-Manager
-          path: ksu_src/manager/app/build/outputs/apk/release/*.apk
+          path: /tmp/out_apk/*.apk
