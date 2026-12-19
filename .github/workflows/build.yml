@@ -119,17 +119,16 @@ jobs:
             vendor/kona-perf_defconfig \
             vendor/xiaomi/sm8250-common.config \
             vendor/xiaomi/apollo.config
-          scripts/config --file out/.config -e CONFIG_OVERLAY_FS
-          if grep -q "CONFIG_KSU" out/.config; then
-            scripts/config --file out/.config -e CONFIG_KSU
-          else
-            echo "CONFIG_KSU=y" >> out/.config
-          fi
+          scripts/config --file out/.config \
+            -e CONFIG_OVERLAY_FS \
+            -e CONFIG_EXT4_FS \
+            -e CONFIG_KPROBES \
+            -e CONFIG_KSU
           scripts/config --file out/.config -e CONFIG_KSU_MANUAL_HOOK || true
           scripts/config --file out/.config -d CONFIG_KSU_KPROBE_HOOKS || true
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          echo "=== KSU CONFIG IN out/.config ==="
-          grep -E "^(# )?CONFIG_KSU" out/.config || true
+          echo "=== KSU & DEPS IN out/.config ==="
+          grep -E "^(# )?CONFIG_(KSU|KPROBES|EXT4_FS)" out/.config || true
           grep -q "CONFIG_KSU=y" out/.config
           make -j$(nproc) O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
