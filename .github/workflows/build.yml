@@ -106,9 +106,11 @@ jobs:
           echo "Manager certificate size: $CERT_SIZE"
           echo "Manager certificate SHA-256: $CERT_HASH"
 
-          cd ksu_src
-          bash kernel/setup.sh
-          cd ../kernel
+          # IMPORTANT: setup.sh detects the kernel tree from the CURRENT
+          # working directory. Run it from the LineageOS kernel root, not
+          # from the KernelSU-Next repository, otherwise it cannot find drivers/.
+          cd kernel
+          bash ../ksu_src/kernel/setup.sh "$KSU_REF"
 
           test -f drivers/kernelsu/Kconfig
           test -f drivers/kernelsu/Kbuild
