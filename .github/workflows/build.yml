@@ -298,18 +298,30 @@ jobs:
           lines = txt.splitlines(keepends=True)
           print("=== app_profile.c lines 98-115 BEFORE ===")
           print("".join(lines[97:115]))
-          # Ha a filter_count mező-hozzáférés 4.19-ben nem létezik, cseréljük magát a ->filter_count / .filter_count tagot
-          # egy nullára/0-ra kiértékelődő __extension__ blokkra ne, hanem csak az érintett sorokban
-          # tegyük 4.19-kompatibilissá a seccomp_filter_count ellenőrzést:
+
+          dummy_decl = "static int ksu_seccomp_filter_count_dummy = 0;\n"
+          new_txt = txt
+          # Előbb az &0 mintát cseréljük le valódi lvalue-ra (címképzéshez)
           new_txt = re.sub(
-              r"([a-zA-Z_][a-zA-Z0-9_]*(?:\s*(?:->|\.)\s*[a-zA-Z_][a-zA-Z0-9_]*)*)\s*(?:->|\.)\s*filter_count",
-              r"0",
-              txt,
+              r"&\s*0\b",
+              "&ksu_seccomp_filter_count_dummy",
+              new_txt,
           )
-          # Ha az előző regex véletlenül egyetlen '0' lett volna struct-név nélkül, javítsuk ki
+          new_txt = re.sub(
+              r"&\s*([a-zA-Z_][a-zA-Z0-9_]*(?:\s*(?:->|\.)\s*[a-zA-Z_][a-zA-Z0-9_]*)*)\s*(?:->|\.)\s*filter_count\b",
+              "&ksu_seccomp_filter_count_dummy",
+              new_txt,
+          )
+          new_txt = re.sub(
+              r"([a-zA-Z_][a-zA-Z0-9_]*(?:\s*(?:->|\.)\s*[a-zA-Z_][a-zA-Z0-9_]*)*)\s*(?:->|\.)\s*filter_count\b",
+              "0",
+              new_txt,
+          )
+          if "ksu_seccomp_filter_count_dummy" in new_txt and dummy_decl.strip() not in new_txt:
+              new_txt = dummy_decl + new_txt
           if new_txt != txt:
               ap.write_text(new_txt)
-              print("Patched drivers/kernelsu/policy/app_profile.c filter_count accesses")
+              print("Patched drivers/kernelsu/policy/app_profile.c filter_count (with lvalue dummy)")
           PYEOF
           fi
 
