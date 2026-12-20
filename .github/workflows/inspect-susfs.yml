@@ -1,4 +1,4 @@
-name: Inspect SUSFS API and KSUN dispatch.c
+name: Inspect dispatch.c and SUSFS IOCTL codes
 
 on:
   workflow_dispatch:
@@ -7,19 +7,19 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check susfs.h and KSUN dispatch.c
+      - name: Print dispatch.c and SUSFS IOCTLs
         run: |
           GH="https://github.com"
           GL="https://gitlab.com"
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
 
-          echo "=== SUSFS.H DECLARATIONS ==="
-          cat susfs/kernel_patches/include/linux/susfs.h
+          echo "=== KSUN DISPATCH.C ==="
+          cat ksu_src/kernel/supercall/dispatch.c
 
-          echo "=== KSUN DISPATCH.C (SUSFS PART) ==="
-          grep -n -C 25 "0x555e" ksu_src/kernel/supercall/dispatch.c || grep -n -C 25 -i "susfs" ksu_src/kernel/supercall/dispatch.c || true
+          echo "=== SUSFS_DEF.H ==="
+          cat susfs/kernel_patches/include/linux/susfs_def.h
 
-          echo "=== KSUN CORE/INIT.C ==="
-          cat ksu_src/kernel/core/init.c
+          echo "=== 10_ENABLE_SUSFS_FOR_KSU.PATCH (IOCTL PART) ==="
+          grep -n -C 35 "CMD_SUSFS" susfs/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch | head -n 110
           exit 1
