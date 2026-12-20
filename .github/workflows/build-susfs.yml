@@ -21,7 +21,6 @@ jobs:
           GL="https://gitlab.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          git clone --depth=1 "${GH}/WildKernels/kernel_patches.git" wk_patches
           git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
@@ -36,25 +35,14 @@ jobs:
           bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
           test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
 
-          # 1. WildKernels v2.4.0 SUSFS patchek alkalmazasa a KernelSU-Next-re
-          cd KernelSU-Next
-          for p in ../../wk_patches/next/susfs_fix_patches/v2.4.0/fix_*.patch; do
-            case "$(basename "$p")" in
-              fix_50_add_susfs*) continue ;;
-            esac
-            echo "Applying $(basename "$p")..."
-            patch -p1 --fuzz=3 < "$p"
-          done
-          cd ..
-
-          # 2. SUSFS 4.19 fajlok masolasa es kernel patch alkalmazasa
+          # 1. SUSFS 4.19 fajlok masolasa es kernel patch alkalmazasa
           cp -r ../susfs/kernel_patches/fs/* fs/
           cp -r ../susfs/kernel_patches/include/* include/
           patch -p1 --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
           rm -f *.rej fs/*.rej fs/*/*.rej include/linux/*.rej
           python3 ../apply_susfs.py
 
-          # 3. Manager alairas, UAPI=5, supercall & sucompat ksu_recheck_ksud javitasok
+          # 2. Manager alairas, UAPI=5, supercall & sucompat ksu_recheck_ksud javitasok
           GH="https://github.com"
           APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
           curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
@@ -149,7 +137,7 @@ jobs:
           print("All KSUN + SUSFS + Android 17 fixes applied!")
           EOF
 
-          # 4. Meglevo manual hookok alkalmazasa
+          # 3. Meglevo manual hookok alkalmazasa
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel with SUSFS
@@ -209,5 +197,6 @@ jobs:
         with:
           name: KernelSU-Next-SUSFS-Apollo-LOS24
           path: KernelSU-Next-SUSFS-Apollo-LOS24.zip
+
 
 
