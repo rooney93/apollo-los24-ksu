@@ -51,6 +51,7 @@ pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:
 <button id="bc" class="ok" onclick="cu()">-dirty eltüntetése (+boot)</button>
 <button id="bm" class="ok" onclick="hm()">Mountok elrejtése (+boot)</button>
 <button id="bv2" class="ok full" onclick="vb()">VBMeta & LineageOS Fix (+boot)</button>
+<button id="bvk" class="ok full" onclick="vk()">VBMeta Key Digest Fix (+boot)</button>
 <button id="bpr" class="ok full" onclick="pr()">Boot & Prop védelem (+boot)</button>
 <button id="bl" class="tonal" onclick="rc('ksu_susfs enable_log 1')">Kernel log BE</button>
 <button id="bx" class="err" onclick="rs()">Boot szkript törlése</button>
@@ -133,9 +134,14 @@ function hm(){
   rc(`${c1}; ${c2}; ${c3}; ${c4}; ${sv(c1)} && ${sv(c2)} && ${sv(c3)} && ${sv(c4)} && echo "Mounts hidden & saved!"`);
 }
 function vb(){
-  const c1='resetprop -n ro.boot.vbmeta.digest fe9f1f2b3b09898791bc47829e69745550a957343295d22130040560919c87a9';
-  const c2='for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
-  rc(`${c1}; ${c2}; ${sv(c1)} && ${sv(c2)} && echo "VBMeta & LineageOS overlays fixed & saved!"`);
+  const c1="resetprop -n ro.boot.vbmeta.digest fe9f1f2b3b09898791bc47829e69745550a957343295d22130040560919c87a9";
+  const c2="resetprop -n ro.boot.vbmeta.public_key_digest unknown";
+  const c3='for f in /product/overlay/*[lL]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
+  rc(`${c1}; ${c2}; ${c3}; ${sv(c1)} && ${sv(c2)} && ${sv(c3)} && echo "VBMeta, Key Digest & LineageOS overlays fixed & saved!"`);
+}
+function vk(){
+  const c1="resetprop -n ro.boot.vbmeta.public_key_digest unknown";
+  rc(`${c1}; ${sv(c1)} && echo "ro.boot.vbmeta.public_key_digest=unknown applied & saved!"`);
 }
 function pr(){
   const cmds=[
