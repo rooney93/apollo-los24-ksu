@@ -58,7 +58,7 @@ function sl(l){
   document.getElementById('ls').value=cl;
   ['ht','ts','ba','bv','br','bf','bu','ta','bc','bm','bv2','bvk','bpr','bl','bx','bh','bp','to'].forEach((id,i)=>{
     const el=document.getElementById(id);
-    if(el)el.textContent=i?t[i]:t[0]+' • '+dv;
+    if(el)el.textContent=i?(i<15?t[i]:t[i+1]):t[0]+' • '+dv;
   });
   document.getElementById('pi').placeholder=t[15];
 }
@@ -94,8 +94,7 @@ function hm(){
   const c1='ksu_susfs add_sus_mount /data/adb';
   const c2='ksu_susfs add_sus_mount /debug_ramdisk';
   const c3='ksu_susfs add_sus_mount /system/addon.d';
-  const c4='ksu_susfs hide_sus_mnts_for_all_procs 1';
-  rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && '+sv(c4)+' && echo "Mounts hidden & saved!"');
+  rc(c1+'; '+c2+'; '+c3+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && echo "Mounts hidden & saved!"');
 }
 function vb(){
   const c1='resetprop -n ro.boot.vbmeta.digest fe9f1f2b3b89898791bc47829e69745550a957343295d22130048560919c87a9';
@@ -116,7 +115,7 @@ function pr(){
     'resetprop -n ro.secure 1',
     'resetprop -n ro.build.type user',
     'resetprop -n ro.build.tags release-keys',
-    'ksu_susfs spoof_cmdline_or_bootconfig /proc/cmdline'
+    'sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline'
   ];
   rc(cmds.join('; ')+'; '+cmds.map(c=>sv(c)).join(' && ')+' && echo "Boot & Prop Guard applied & saved!"');
 }
