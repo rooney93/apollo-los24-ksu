@@ -13,7 +13,8 @@ select{background:var(--surf2);color:var(--fg);border:none;border-radius:99px;pa
 button{border:none;border-radius:99px;padding:12px;font-size:13px;font-weight:500;cursor:pointer}
 .tonal{background:var(--scont);color:var(--onscont)}.prim{background:var(--pri);color:var(--onpri);width:100%}.ok{background:var(--ok);color:var(--onok)}.err{background:var(--err);color:var(--onerr)}.full{grid-column:span 2}
 input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--out);border-radius:14px;padding:12px;font-size:14px;margin:12px 0 10px}
-pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:12px monospace;white-space:pre-wrap;word-break:break-all;min-height:80px;margin:0}
+.row{display:flex;gap:8px;margin-top:10px}.row input{margin:0}
+pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:12px monospace;white-space:pre-wrap;word-break:break-all;min-height:90px;margin:0}
 </style></head><body>
 <div class="bar"><div class="title">SUSFS</div><select id="ls" onchange="sl(this.value)">
 <option value="hu">Magyar</option>
@@ -50,33 +51,39 @@ pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:
 <button id="bc" class="ok" onclick="cu()">-dirty eltüntetése (+boot)</button>
 <button id="bm" class="ok" onclick="hm()">Mountok elrejtése (+boot)</button>
 <button id="bv2" class="ok full" onclick="vb()">VBMeta & LineageOS Fix (+boot)</button>
+<button id="bpr" class="ok full" onclick="pr()">Boot & Prop védelem (+boot)</button>
 <button id="bl" class="tonal" onclick="rc('ksu_susfs enable_log 1')">Kernel log BE</button>
 <button id="bx" class="err" onclick="rs()">Boot szkript törlése</button>
-</div><input id="pi" placeholder="/sdcard/Download vagy egyéb..."><button id="bh" class="prim" onclick="ap()">Útvonal elrejtése (+ boot)</button></div>
+</div>
+<input id="pi" placeholder="/sdcard/Download vagy egyéb...">
+<button id="bh" class="prim" onclick="ap()">Útvonal elrejtése (+ boot)</button>
+<div class="row"><input id="pk" placeholder="ro.build.tags"><input id="pv" placeholder="release-keys"></div>
+<button id="bp" class="tonal" style="width:100%;margin-top:8px" onclick="sp()">Egyedi prop beállítása (+ boot)</button>
+</div>
 
 <div class="card"><div id="to" class="ct">Kimenet</div><pre id="out">...</pre></div>
 
 <script>
 const L={
-hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+ boot)','Kimenet','Futtatás: ','Kész: ','Írj be útvonalat!','Elrejtve: ','Boot szkript törölve!'],
-en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Enable Log','Reset Boot Script','/sdcard/Download or custom...','Hide Path (+ boot)','Output','Running: ','Done: ','Enter a path!','Hidden: ','Boot script deleted!'],
-de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','Log EIN','Boot-Skript löschen','/sdcard/Download oder Pfad...','Pfad verstecken (+ Boot)','Ausgabe','Läuft: ','Fertig: ','Pfad eingeben!','Versteckt: ','Boot-Skript gelöscht!'],
-fr:['Actif','État','Auto-vérification rapide','Version','Variante','Fonctions','Kernel uname','Masquage & Spoofing (post-fs-data)','Supprimer -dirty (+boot)','Masquer Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Log ON','Effacer script boot','/sdcard/Download ou chemin...','Masquer chemin (+ boot)','Sortie','Exécution : ','Terminé : ','Entrez un chemin !','Masqué : ','Script boot supprimé !'],
-es:['Activo','Estado','Autocomprobación rápida','Versión','Variante','Funciones','Kernel uname','Ocultar y Spoofing (post-fs-data)','Quitar -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Log ON','Borrar script boot','/sdcard/Download u otra...','Ocultar ruta (+ boot)','Salida','Ejecutando: ','Listo: ','¡Introduce ruta!','Oculto: ','¡Script boot borrado!'],
-it:['Attivo','Stato','Autoverifica rapida','Versione','Variante','Funzioni','Kernel uname','Nascondi e Spoofing (post-fs-data)','Rimuovi -dirty (+boot)','Nascondi Mount (+boot)','VBMeta & LineageOS Fix (+boot)','Log ON','Elimina script boot','/sdcard/Download o percorso...','Nascondi percorso (+ boot)','Output','Esecuzione: ','Fatto: ','Inserisci un percorso!','Nascosto: ','Script boot eliminato!'],
-pt:['Ativo','Estado','Autoverificação rápida','Versão','Variante','Funções','Kernel uname','Ocultar e Spoofing (post-fs-data)','Remover -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Log ON','Apagar script boot','/sdcard/Download ou caminho...','Ocultar caminho (+ boot)','Saída','Executando: ','Concluído: ','Digite um caminho!','Oculto: ','Script boot apagado!'],
-pl:['Działa','Status','Szybki autotest','Wersja','Wariant','Funkcje','Kernel uname','Ukrywanie i Spoofing (post-fs-data)','Usuń -dirty (+boot)','Ukryj Mounty (+boot)','VBMeta & LineageOS Fix (+boot)','Log WŁ.','Usuń skrypt boot','/sdcard/Download lub ścieżka...','Ukryj ścieżkę (+ boot)','Wynik','Uruchamianie: ','Gotowe: ','Podaj ścieżkę!','Ukryto: ','Skrypt boot usunięty!'],
-ro:['Activ','Stare','Autoverificare rapidă','Versiune','Variantă','Funcții','Kernel uname','Ascundere și Spoofing (post-fs-data)','Elimină -dirty (+boot)','Ascunde Mount-uri (+boot)','VBMeta & LineageOS Fix (+boot)','Log PORNIT','Șterge script boot','/sdcard/Download sau cale...','Ascunde calea (+ boot)','Rezultat','Rulare: ','Gata: ','Introdu o cale!','Ascuns: ','Script boot șters!'],
-hr:['Radi','Status','Brza samoprovjera','Verzija','Varijanta','Značajke','Kernel uname','Sakrivanje i spoofing (post-fs-data)','Ukloni -dirty (+boot)','Sakrij Mount-ove (+boot)','VBMeta & LineageOS Fix (+boot)','Log UKLJ.','Obriši boot skriptu','/sdcard/Download ili putanja...','Sakrij putanju (+ boot)','Izlaz','Pokretanje: ','Završeno: ','Unesi putanju!','Sakriveno: ','Boot skripta obrisana!'],
-sr:['Radi','Status','Brza samoprovera','Verzija','Varijanta','Funkcije','Kernel uname','Sakrivanje i spoofing (post-fs-data)','Ukloni -dirty (+boot)','Sakrij Mount-ove (+boot)','VBMeta & LineageOS Fix (+boot)','Log UKLJ.','Obriši boot skriptu','/sdcard/Download ili putanja...','Sakrij putanju (+ boot)','Izlaz','Pokretanje: ','Završeno: ','Unesi putanju!','Sakriveno: ','Boot skripta obrisana!'],
-tr:['Çalışıyor','Durum','Hızlı Öz Denetim','Sürüm','Varyant','Özellikler','Kernel uname','Gizleme ve Spoofing (post-fs-data)','-dirty Kaldır (+boot)','Mount Gizle (+boot)','VBMeta & LineageOS Fix (+boot)','Günlük AÇIK','Boot Betiğini Sil','/sdcard/Download veya yol...','Yolu Gizle (+ boot)','Çıktı','Çalıştırılıyor: ','Tamamlandı: ','Bir yol girin!','Gizlendi: ','Boot betiği silindi!'],
-ru:['Работает','Статус','Быстрая самопроверка','Версия','Вариант','Функции','Kernel uname','Скрытие и спуфинг (post-fs-data)','Убрать -dirty (+авто)','Скрыть Mount (+авто)','VBMeta & LineageOS Fix (+авто)','Лог ВКЛ','Сброс автозагрузки','/sdcard/Download или путь...','Скрыть путь (+ авто)','Вывод','Выполнение: ','Готово: ','Введите путь!','Скрыто: ','Скрипт автозагрузки удален!'],
-uk:['Працює','Стан','Швидка самоперевірка','Версія','Варіант','Функції','Kernel uname','Приховування та спуфінг (post-fs-data)','Прибрати -dirty (+авто)','Приховати Mount (+авто)','VBMeta & LineageOS Fix (+авто)','Лог УВІМК','Скинути автозапуск','/sdcard/Download або шлях...','Приховати шлях (+ авто)','Вивід','Виконання: ','Готово: ','Введіть шлях!','Приховано: ','Скрипт автозапуску видалено!'],
-ar:['يعمل','الحالة','فحص ذاتي سريع','الإصدار','النوع','الميزات','نواة uname','الإخفاء والتمويه (post-fs-data)','إزالة -dirty (+إقلاع)','إخفاء نقاط التحميل (+إقلاع)','إصلاح VBMeta و LineageOS (+إقلاع)','تفعيل السجل','حذف سكربت الإقلاع','/sdcard/Download أو مسار مخصص...','إخفاء المسار (+ إقلاع)','المخرجات','جارٍ التشغيل: ','تم: ','أدخل مساراً!','تم الإخفاء: ','تم حذف سكربت الإقلاع!'],
-hi:['सक्रिय','स्थिति','त्वरित स्व-जाँच','संस्करण','प्रकार','विशेषताएँ','कर्नेल uname','छिपाना और स्पूफिंग (post-fs-data)','-dirty हटाएँ (+बूट)','माउंट छिपाएँ (+बूट)','VBMeta & LineageOS फिक्स (+बूट)','लॉग चालू करें','बूट स्क्रिप्ट हटाएँ','/sdcard/Download या अन्य पथ...','पथ छिपाएँ (+ बूट)','आउटपुट','चल रहा है: ','पूर्ण: ','कृपया पथ दर्ज करें!','छिपाया गया: ','बूट स्क्रिप्ट हटा दी गई!'],
-ja:['動作中','ステータス','クイック自己診断','バージョン','バリアント','機能','カーネル uname','非表示とスプーフィング (post-fs-data)','-dirty を削除 (+起動時)','マウントを非表示 (+起動時)','VBMeta & LineageOS 修正 (+起動時)','ログ有効化','起動スクリプト削除','/sdcard/Download または任意のパス...','パスを非表示 (+ 起動時)','出力','実行中: ','完了: ','パスを入力してください！','非表示完了: ','起動スクリプトを削除しました！'],
-ko:['작동 중','상태','빠른 자가 진단','버전','변형','기능','커널 uname','숨기기 및 스푸핑 (post-fs-data)','-dirty 제거 (+부팅)','마운트 숨기기 (+부팅)','VBMeta & LineageOS 수정 (+부팅)','로그 켜기','부팅 스크립트 삭제','/sdcard/Download 또는 사용자 경로...','경로 숨기기 (+ 부팅)','출력','실행 중: ','완료: ','경로를 입력하세요!','숨김 완료: ','부팅 스크립트가 삭제되었습니다!'],
-zh:['运行中','状态','快速自检','版本','变体','功能','内核 uname','隐藏与伪装 (post-fs-data)','移除 -dirty (+自启)','隐藏挂载 (+自启)','VBMeta & LineageOS 修复 (+自启)','开启日志','重置自启脚本','/sdcard/Download 或自定义路径...','隐藏路径 (+ 开机自启)','输出','运行中：','完成：','请输入路径！','已隐藏：','自启脚本已删除！']
+hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','Boot & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+ boot)','Egyedi prop beállítása (+ boot)','Kimenet','Futtatás: ','Kész: ','Írj be útvonalat!','Elrejtve: ','Boot szkript törölve!'],
+en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Boot & Prop Guard (+boot)','Enable Log','Reset Boot Script','/sdcard/Download or custom...','Hide Path (+ boot)','Set Custom Prop (+ boot)','Output','Running: ','Done: ','Enter a path!','Hidden: ','Boot script deleted!'],
+de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','Boot & Prop Schutz (+Boot)','Log EIN','Boot-Skript löschen','/sdcard/Download oder Pfad...','Pfad verstecken (+ Boot)','Benutzerdef. Prop (+ Boot)','Ausgabe','Läuft: ','Fertig: ','Pfad eingeben!','Versteckt: ','Boot-Skript gelöscht!'],
+fr:['Actif','État','Auto-vérification rapide','Version','Variante','Fonctions','Kernel uname','Masquage & Spoofing (post-fs-data)','Supprimer -dirty (+boot)','Masquer Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Protection Boot & Prop (+boot)','Log ON','Effacer script boot','/sdcard/Download ou chemin...','Masquer chemin (+ boot)','Définir Prop perso (+ boot)','Sortie','Exécution : ','Terminé : ','Entrez un chemin !','Masqué : ','Script boot supprimé !'],
+es:['Activo','Estado','Autocomprobación rápida','Versión','Variante','Funciones','Kernel uname','Ocultar y Spoofing (post-fs-data)','Quitar -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Protección Boot & Prop (+boot)','Log ON','Borrar script boot','/sdcard/Download u otra...','Ocultar ruta (+ boot)','Fijar Prop perso (+ boot)','Salida','Ejecutando: ','Listo: ','¡Introduce ruta!','Oculto: ','¡Script boot borrado!'],
+it:['Attivo','Stato','Autoverifica rapida','Versione','Variante','Funzioni','Kernel uname','Nascondi e Spoofing (post-fs-data)','Rimuovi -dirty (+boot)','Nascondi Mount (+boot)','VBMeta & LineageOS Fix (+boot)','Protezione Boot & Prop (+boot)','Log ON','Elimina script boot','/sdcard/Download o percorso...','Nascondi percorso (+ boot)','Imposta Prop perso (+ boot)','Output','Esecuzione: ','Fatto: ','Inserisci un percorso!','Nascosto: ','Script boot eliminato!'],
+pt:['Ativo','Estado','Autoverificação rápida','Versão','Variante','Funções','Kernel uname','Ocultar e Spoofing (post-fs-data)','Remover -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','Proteção Boot & Prop (+boot)','Log ON','Apagar script boot','/sdcard/Download ou caminho...','Ocultar caminho (+ boot)','Definir Prop perso (+ boot)','Saída','Executando: ','Concluído: ','Digite um caminho!','Oculto: ','Script boot apagado!'],
+pl:['Działa','Status','Szybki autotest','Wersja','Wariant','Funkcje','Kernel uname','Ukrywanie i Spoofing (post-fs-data)','Usuń -dirty (+boot)','Ukryj Mounty (+boot)','VBMeta & LineageOS Fix (+boot)','Ochrona Boot & Prop (+boot)','Log WŁ.','Usuń skrypt boot','/sdcard/Download lub ścieżka...','Ukryj ścieżkę (+ boot)','Ustaw własny Prop (+ boot)','Wynik','Uruchamianie: ','Gotowe: ','Podaj ścieżkę!','Ukryto: ','Skrypt boot usunięty!'],
+ro:['Activ','Stare','Autoverificare rapidă','Versiune','Variantă','Funcții','Kernel uname','Ascundere și Spoofing (post-fs-data)','Elimină -dirty (+boot)','Ascunde Mount-uri (+boot)','VBMeta & LineageOS Fix (+boot)','Protecție Boot & Prop (+boot)','Log PORNIT','Șterge script boot','/sdcard/Download sau cale...','Ascunde calea (+ boot)','Setează Prop perso (+ boot)','Rezultat','Rulare: ','Gata: ','Introdu o cale!','Ascuns: ','Script boot șters!'],
+hr:['Radi','Status','Brza samoprovjera','Verzija','Varijanta','Značajke','Kernel uname','Sakrivanje i spoofing (post-fs-data)','Ukloni -dirty (+boot)','Sakrij Mount-ove (+boot)','VBMeta & LineageOS Fix (+boot)','Boot & Prop zaštita (+boot)','Log UKLJ.','Obriši boot skriptu','/sdcard/Download ili putanja...','Sakrij putanju (+ boot)','Postavi prilagođeni Prop (+ boot)','Izlaz','Pokretanje: ','Završeno: ','Unesi putanju!','Sakriveno: ','Boot skripta obrisana!'],
+sr:['Radi','Status','Brza samoprovera','Verzija','Varijanta','Funkcije','Kernel uname','Sakrivanje i spoofing (post-fs-data)','Ukloni -dirty (+boot)','Sakrij Mount-ove (+boot)','VBMeta & LineageOS Fix (+boot)','Boot & Prop zaštita (+boot)','Log UKLJ.','Obriši boot skriptu','/sdcard/Download ili putanja...','Sakrij putanju (+ boot)','Postavi prilagođeni Prop (+ boot)','Izlaz','Pokretanje: ','Završeno: ','Unesi putanju!','Sakriveno: ','Boot skripta obrisana!'],
+tr:['Çalışıyor','Durum','Hızlı Öz Denetim','Sürüm','Varyant','Özellikler','Kernel uname','Gizleme ve Spoofing (post-fs-data)','-dirty Kaldır (+boot)','Mount Gizle (+boot)','VBMeta & LineageOS Fix (+boot)','Boot & Prop Koruması (+boot)','Günlük AÇIK','Boot Betiğini Sil','/sdcard/Download veya yol...','Yolu Gizle (+ boot)','Özel Prop Ayarla (+ boot)','Çıktı','Çalıştırılıyor: ','Tamamlandı: ','Bir yol girin!','Gizlendi: ','Boot betiği silindi!'],
+ru:['Работает','Статус','Быстрая самопроверка','Версия','Вариант','Функции','Kernel uname','Скрытие и спуфинг (post-fs-data)','Убрать -dirty (+авто)','Скрыть Mount (+авто)','VBMeta & LineageOS Fix (+авто)','Защита Boot и Prop (+авто)','Лог ВКЛ','Сброс автозагрузки','/sdcard/Download или путь...','Скрыть путь (+ авто)','Свой Prop (+ авто)','Вывод','Выполнение: ','Готово: ','Введите путь!','Скрыто: ','Скрипт автозагрузки удален!'],
+uk:['Працює','Стан','Швидка самоперевірка','Версія','Варіант','Функції','Kernel uname','Приховування та спуфінг (post-fs-data)','Прибрати -dirty (+авто)','Приховати Mount (+авто)','VBMeta & LineageOS Fix (+авто)','Захист Boot і Prop (+авто)','Лог УВІМК','Скинути автозапуск','/sdcard/Download або шлях...','Приховати шлях (+ авто)','Свій Prop (+ авто)','Вивід','Виконання: ','Готово: ','Введіть шлях!','Приховано: ','Скрипт автозапуску видалено!'],
+ar:['يعمل','الحالة','فحص ذاتي سريع','الإصدار','النوع','الميزات','نواة uname','الإخفاء والتمويه (post-fs-data)','إزالة -dirty (+إقلاع)','إخفاء نقاط التحميل (+إقلاع)','إصلاح VBMeta و LineageOS (+إقلاع)','حماية الإقلاع والخصائص (+إقلاع)','تفعيل السجل','حذف سكربت الإقلاع','/sdcard/Download أو مسار مخصص...','إخفاء المسار (+ إقلاع)','تعيين خاصية مخصصة (+ إقلاع)','المخرجات','جارٍ التشغيل: ','تم: ','أدخل مساراً!','تم الإخفاء: ','تم حذف سكربت الإقلاع!'],
+hi:['सक्रिय','स्थिति','त्वरित स्व-जाँच','संस्करण','प्रकार','विशेषताएँ','कर्नेल uname','छिपाना और स्पूफिंग (post-fs-data)','-dirty हटाएँ (+बूट)','माउंट छिपाएँ (+बूट)','VBMeta & LineageOS फिक्स (+बूट)','बूट और प्रॉप सुरक्षा (+बूट)','लॉग चालू करें','बूट स्क्रिप्ट हटाएँ','/sdcard/Download या अन्य पथ...','पथ छिपाएँ (+ बूट)','कस्टम प्रॉप सेट करें (+ बूट)','आउटपुट','चल रहा है: ','पूर्ण: ','कृपया पथ दर्ज करें!','छिपाया गया: ','बूट स्क्रिप्ट हटा दी गई!'],
+ja:['動作中','ステータス','クイック自己診断','バージョン','バリアント','機能','カーネル uname','非表示とスプーフィング (post-fs-data)','-dirty を削除 (+起動時)','マウントを非表示 (+起動時)','VBMeta & LineageOS 修正 (+起動時)','Boot & Prop 保護 (+起動時)','ログ有効化','起動スクリプト削除','/sdcard/Download または任意のパス...','パスを非表示 (+ 起動時)','カスタム Prop 設定 (+ 起動時)','出力','実行中: ','完了: ','パスを入力してください！','非表示完了: ','起動スクリプトを削除しました！'],
+ko:['작동 중','상태','빠른 자가 진단','버전','변형','기능','커널 uname','숨기기 및 스푸핑 (post-fs-data)','-dirty 제거 (+부팅)','마운트 숨기기 (+부팅)','VBMeta & LineageOS 수정 (+부팅)','Boot & Prop 보호 (+부팅)','로그 켜기','부팅 스크립트 삭제','/sdcard/Download 또는 사용자 경로...','경로 숨기기 (+ 부팅)','사용자 지정 Prop (+ 부팅)','출력','실행 중: ','완료: ','경로를 입력하세요!','숨김 완료: ','부팅 스크립트가 삭제되었습니다!'],
+zh:['运行中','状态','快速自检','版本','变体','功能','内核 uname','隐藏与伪装 (post-fs-data)','移除 -dirty (+自启)','隐藏挂载 (+自启)','VBMeta & LineageOS 修复 (+自启)','Boot & Prop 保护 (+自启)','开启日志','重置自启脚本','/sdcard/Download 或自定义路径...','隐藏路径 (+ 开机自启)','设置自定义 Prop (+ 开机自启)','输出','运行中：','完成：','请输入路径！','已隐藏：','自启脚本已删除！']
 };
 const S='/data/adb/post-fs-data.d/susfs_custom.sh';
 let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
@@ -84,19 +91,19 @@ function sl(l){
   cl=L[l]?l:'hu';localStorage.setItem('susfs_lang',cl);const t=L[cl];
   document.documentElement.dir=cl==='ar'?'rtl':'ltr';
   document.getElementById('ls').value=cl;
-  ['ht','ts','ba','bv','br','bf','bu','ta','bc','bm','bv2','bl','bx','bh','to'].forEach((id,i)=>{
-    const idx=i===0?0:(i<13?i:(i===13?14:15));
+  ['ht','ts','ba','bv','br','bf','bu','ta','bc','bm','bv2','bpr','bl','bx','bh','bp','to'].forEach((id,i)=>{
+    const idx=i===0?0:(i<14?i:(i<17?i+1:17));
     document.getElementById(id).textContent=i?t[idx]:t[0]+' • '+dv;
   });
-  document.getElementById('pi').placeholder=t[13];
+  document.getElementById('pi').placeholder=t[14];
 }
 let cid=0;
 function ex(c,cb){const n='kcb_'+(++cid);window[n]=(k,o,e)=>{delete window[n];cb&&cb(k,o||'',e||'')};window.ksu&&ksu.exec?ksu.exec(c,'{}',n):document.getElementById('out').textContent='No WebUI API'}
-function rc(c){const t=L[cl];document.getElementById('out').textContent=t[16]+c;ex(c,(k,o,e)=>document.getElementById('out').textContent=(o+'
-'+e).trim()||(t[17]+k))}
+function rc(c){const t=L[cl];document.getElementById('out').textContent=t[18]+c;ex(c,(k,o,e)=>document.getElementById('out').textContent=(o+'
+'+e).trim()||(t[19]+k))}
 function sv(cmd){return `mkdir -p /data/adb/post-fs-data.d && touch ${S} && chmod 755 ${S} && grep -qxF "${cmd}" ${S} || echo "${cmd}" >> ${S}`}
 function au(){
-  rc(`echo "=== SUSFS ==="; echo "Ver: $(ksu_susfs show version) ($(ksu_susfs show variant))"; echo "=== UNAME ==="; uname -r; echo "=== VBMETA ==="; getprop ro.boot.vbmeta.digest; echo "=== BOOT SCRIPT ==="; [ -f ${S} ] && cat ${S} || echo "(üres / empty)"`);
+  rc(`echo "=== SUSFS ==="; echo "Ver: $(ksu_susfs show version) ($(ksu_susfs show variant))"; echo "=== UNAME ==="; uname -r; echo "=== VBMETA / VERIFIED ==="; echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "state: $(getprop ro.boot.verifiedbootstate) | secure: $(getprop ro.secure)"; echo "=== BOOT SCRIPT ==="; [ -f ${S} ] && cat ${S} || echo "(üres / empty)"`);
 }
 function cu(){
   const cmd='ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 \"#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026\"';
@@ -114,15 +121,36 @@ function vb(){
   const c2='for f in /product/overlay/*[Ll]ineage*; do [ -e \"$f\" ] && ksu_susfs add_sus_path \"$f\"; done';
   rc(`${c1}; for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done; ${sv(c1)} && ${sv(c2)} && echo "VBMeta & LineageOS overlays fixed & saved!"`);
 }
+function pr(){
+  const cmds=[
+    'resetprop -n ro.boot.verifiedbootstate green',
+    'resetprop -n ro.boot.flash.locked 1',
+    'resetprop -n ro.boot.vbmeta.device_state locked',
+    'resetprop -n ro.debuggable 0',
+    'resetprop -n ro.secure 1',
+    'resetprop -n ro.build.type user',
+    'resetprop -n ro.build.tags release-keys',
+    'ksu_susfs spoof_cmdline_or_bootconfig /proc/cmdline'
+  ];
+  const runStr=cmds.join('; ');
+  const saveStr=cmds.map(c=>sv(c)).join(' && ');
+  rc(`${runStr}; ${saveStr} && echo "Boot & Prop Guard applied & saved!"`);
+}
 function ap(){
   const t=L[cl],p=document.getElementById('pi').value.trim();
-  if(!p){document.getElementById('out').textContent=t[18];return}
+  if(!p){document.getElementById('out').textContent=t[20];return}
   const cmd=`ksu_susfs add_sus_path \"${p}\"`;
-  rc(`ksu_susfs add_sus_path "${p}" && ${sv(cmd)} && echo "${t[19]}${p}"`);
+  rc(`ksu_susfs add_sus_path "${p}" && ${sv(cmd)} && echo "${t[21]}${p}"`);
+}
+function sp(){
+  const t=L[cl],k=document.getElementById('pk').value.trim(),v=document.getElementById('pv').value.trim();
+  if(!k||!v){document.getElementById('out').textContent=t[20];return}
+  const cmd=`resetprop -n ${k} \"${v}\"`;
+  rc(`resetprop -n ${k} "${v}" && ${sv(cmd)} && echo "${t[19]}${k}=${v}"`);
 }
 function rs(){
   const t=L[cl];
-  rc(`rm -f ${S} /data/adb/service.d/susfs_custom.sh && echo "${t[20]}"`);
+  rc(`rm -f ${S} /data/adb/service.d/susfs_custom.sh && echo "${t[22]}"`);
 }
 window.onload=()=>{sl(cl);setTimeout(()=>ex('ksu_susfs show version',(k,o)=>{if(o.trim()){dv=o.trim();sl(cl)}au()}),250)};
 </script></body></html>
