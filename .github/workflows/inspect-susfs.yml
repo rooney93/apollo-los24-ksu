@@ -1,4 +1,4 @@
-name: Find KSUN v3 SUSFS Patch
+name: Test WildKernels KSUN SUSFS Patch
 
 on:
   workflow_dispatch:
@@ -7,9 +7,19 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Check WildKernels kernel_patches for KSUN SUSFS
+      - name: Test KSUN SUSFS patch on e5f5ec99
         run: |
           GH="https://github.com"
+          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/WildKernels/kernel_patches.git" wk_patches
-          find wk_patches -maxdepth 3 -iname "*susfs*" -o -iname "*ksun*"
+
+          TARGET_COMMIT=$(git -C ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
+          git -C ksu_src checkout "$TARGET_COMMIT"
+
+          echo "=== FILES IN next/susfs_fix_patches ==="
+          ls -la wk_patches/next/susfs_fix_patches
+
+          cd ksu_src
+          echo "=== DRY-RUN ksun-5a4a718-susfs-f7ae19ef ==="
+          patch -p1 --dry-run < ../wk_patches/wild/ksun-5a4a718-susfs-f7ae19ef-gki-android14-6.1.patch || true
           exit 1
