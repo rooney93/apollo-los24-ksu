@@ -204,8 +204,50 @@ bypass_orig_flow:
     p.write_text(txt)
     print("Patched: fs/namespace.c")
 
+def patch_ksu_bridge():
+    p = pathlib.Path("drivers/kernelsu/extras.c")
+    txt = p.read_text()
+    bridge = """
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/cred.h>
+#include <linux/fs.h>
+#include <linux/path.h>
+#include <linux/namei.h>
+#include <linux/susfs.h>
+#include "selinux/selinux.h"
+#include "feature/kernel_umount.h"
+
+bool susfs_is_current_ksu_domain(void)
+{
+\treturn is_ksu_domain();
+}
+
+bool susfs_is_current_zygote_domain(void)
+{
+\treturn is_zygote(current_cred());
+}
+
+void ksu_try_umount(const char *mnt, int flags)
+{
+\tstruct path path;
+\tif (kern_path(mnt, 0, &path))
+\t\treturn;
+\tksu_umount_mnt(&path, flags);
+}
+
+void susfs_try_umount_all(uid_t uid)
+{
+\tsusfs_try_umount(uid);
+}
+#endif
+"""
+    if "susfs_is_current_ksu_domain" not in txt:
+        p.write_text(txt + bridge)
+        print("Patched: drivers/kernelsu/extras.c (added 4 SUSFS bridge functions)")
+
 add_kconfig()
 patch_mount_h()
 patch_task_mmu()
 patch_namespace()
-print("All SUSFS 4.19 patches applied!")
+patch_ksu_bridge()
+print("All SUSFS 4.19 patches and KSU bridge functions applied!")
