@@ -108,4 +108,57 @@ int ksu_handle_susfs_ioctl(unsigned int cmd, void __user *argp, long *ret)
 	*ret = err;
 	return 1;
 }
+
+int ksu_handle_susfs_prctl(int option, unsigned long arg2, unsigned long arg3,
+			   unsigned long arg4, unsigned long arg5)
+{
+	struct ksu_susfs_ioctl_compat uargs;
+	long ret = 0;
+
+	if (option != 0xdeadbeef)
+		return 0;
+	if (arg2 < 0x55550 || arg2 > 0x60000)
+		return 0;
+	if (current_uid().val != 0 && !is_manager())
+		return 0;
+
+	if (arg2 == CMD_SUSFS_SHOW_VERSION ||
+	    arg2 == CMD_SUSFS_SHOW_ENABLED_FEATURES ||
+	    arg2 == CMD_SUSFS_SHOW_VARIANT) {
+		ksu_handle_susfs_ioctl((unsigned int)arg2, (void __user *)arg3, &ret);
+		return 1;
+	}
+
+	uargs.arg3 = arg3;
+	uargs.arg5 = arg5;
+	if (arg2 == CMD_SUSFS_ADD_SUS_PATH)
+		ret = susfs_add_sus_path((struct st_susfs_sus_path __user *)arg3);
+	else if (arg2 == CMD_SUSFS_ADD_SUS_MOUNT)
+		ret = susfs_add_sus_mount((struct st_susfs_sus_mount __user *)arg3);
+	else if (arg2 == CMD_SUSFS_ADD_SUS_KSTAT || arg2 == CMD_SUSFS_ADD_SUS_KSTAT_STATICALLY)
+		ret = susfs_add_sus_kstat((struct st_susfs_sus_kstat __user *)arg3);
+	else if (arg2 == CMD_SUSFS_UPDATE_SUS_KSTAT)
+		ret = susfs_update_sus_kstat((struct st_susfs_sus_kstat __user *)arg3);
+	else if (arg2 == CMD_SUSFS_ADD_TRY_UMOUNT)
+		ret = susfs_add_try_umount((struct st_susfs_try_umount __user *)arg3);
+	else if (arg2 == CMD_SUSFS_SET_UNAME)
+		ret = susfs_set_uname((struct st_susfs_uname __user *)arg3);
+	else if (arg2 == CMD_SUSFS_ENABLE_LOG)
+		susfs_set_log(true);
+	else if (arg2 == CMD_SUSFS_SET_CMDLINE_OR_BOOTCONFIG)
+		ret = susfs_set_cmdline_or_bootconfig((char __user *)arg3);
+	else if (arg2 == CMD_SUSFS_ADD_OPEN_REDIRECT)
+		ret = susfs_add_open_redirect((struct st_susfs_open_redirect __user *)arg3);
+	else if (arg2 == CMD_SUSFS_RUN_UMOUNT_FOR_CURRENT_MNT_NS)
+		susfs_run_try_umount_for_current_mnt_ns();
+	else
+		return 0;
+
+	if (arg5) {
+		int err_i = (int)ret;
+		if (copy_to_user((void __user *)arg5, &err_i, sizeof(err_i)))
+			pr_warn("susfs prctl: copy_to_user failed\n");
+	}
+	return 1;
+}
 #endif
