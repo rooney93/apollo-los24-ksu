@@ -1,4 +1,4 @@
-name: Build SUSFS Companion Module (4.19)
+name: Build SUSFS Companion Module (4.19 + WebUI)
 
 on:
   workflow_dispatch:
@@ -7,21 +7,50 @@ jobs:
   build-module:
     runs-on: ubuntu-24.04
     steps:
-      - name: Install Android NDK / Clang and zip
+      - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip curl unzip
+          sudo apt-get install -y git zip
 
-      - name: Clone susfs4ksu (kernel-4.19) and package ksu_module_susfs.zip
+      - name: Clone susfs4ksu (4.19) and WebUI template
         run: |
+          GH="https://github.com"
           GL="https://gitlab.com"
           git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
-          ls -la susfs/ksu_module_susfs susfs/ksu_module_susfs/tools || true
-          cd susfs/ksu_module_susfs
-          zip -r9 ../../ksu_module_susfs-4.19.zip *
+          git clone --depth=1 "${GH}/sidex15/susfs4ksu-module.git" susfs_webui || true
 
-      - name: Upload SUSFS Module ZIP
+          if [ -d "susfs_webui/webroot" ]; then
+            cp -r susfs_webui/webroot susfs/ksu_module_susfs/
+            echo "Copied WebUI from sidex15/susfs4ksu-module!"
+          else
+            mkdir -p susfs/ksu_module_susfs/webroot
+            cat << 'EOF' > susfs/ksu_module_susfs/webroot/index.html
+          <!DOCTYPE html>
+          <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>SUSFS 4.19 Status</title>
+          <style>body{font-family:sans-serif;background:#121212;color:#eee;padding:16px}button{padding:10px 16px;margin:6px 0;border-radius:8px;border:none;background:#4caf50;color:#fff;font-size:15px}pre{background:#1e1e1e;padding:12px;border-radius:8px;white-space:pre-wrap}</style>
+          </head><body><h2>SUSFS-FOR-KERNELSU (4.19)</h2>
+          <button onclick="run('ksu_susfs show version')">Verzió ellenőrzése</button>
+          <button onclick="run('ksu_susfs show variant')">Variáns</button>
+          <button onclick="run('ksu_susfs show enabled_features')">Aktív funkciók</button>
+          <pre id="out">Koppints egy gombra...</pre>
+          <script>
+          let cb=0;
+          function run(cmd){
+            const id='cb_'+(++cb);
+            window[id]=(code,stdout,stderr)=>{document.getElementById('out').textContent=(stdout||stderr||'OK');delete window[id];};
+            if(window.ksu&&ksu.exec){ksu.exec(cmd,'{}',id);}else{document.getElementById('out').textContent='WebUI API nem elérhető';}
+          }
+          </script></body></html>
+          EOF
+            echo "Created built-in SUSFS WebUI!"
+          fi
+
+          cd susfs/ksu_module_susfs
+          zip -r9 ../../ksu_module_susfs-4.19-webui.zip *
+
+      - name: Upload SUSFS WebUI Module ZIP
         uses: actions/upload-artifact@v5
         with:
-          name: ksu_module_susfs-4.19
-          path: ksu_module_susfs-4.19.zip
+          name: ksu_module_susfs-4.19-webui
+          path: ksu_module_susfs-4.19-webui.zip
