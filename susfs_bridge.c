@@ -126,6 +126,11 @@ int ksu_handle_susfs_prctl(int option, unsigned long arg2, unsigned long arg3,
 	    arg2 == CMD_SUSFS_SHOW_ENABLED_FEATURES ||
 	    arg2 == CMD_SUSFS_SHOW_VARIANT) {
 		ksu_handle_susfs_ioctl((unsigned int)arg2, (void __user *)arg3, &ret);
+		if (arg5) {
+			int err_i = (int)ret;
+			if (copy_to_user((void __user *)arg5, &err_i, sizeof(err_i)))
+				pr_warn("susfs prctl: copy_to_user failed\n");
+		}
 		return 1;
 	}
 
