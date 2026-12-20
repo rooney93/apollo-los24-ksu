@@ -1,4 +1,4 @@
-name: Inspect SUSFS 4.19 Compatibility
+name: Find KSUN v3 SUSFS Patch
 
 on:
   workflow_dispatch:
@@ -7,26 +7,9 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Clone kernel, KernelSU-Next and susfs4ksu (kernel-4.19)
+      - name: Check WildKernels kernel_patches for KSUN SUSFS
         run: |
           GH="https://github.com"
-          GL="https://gitlab.com"
-          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
-
-          echo "=== SUSFS FILES ==="
-          ls -la susfs susfs/kernel_patches susfs/kernel_patches/KernelSU
-
-          cd kernel
-          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
-          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
-
-          echo "=== TESTING KSU SUSFS PATCH ==="
-          cd KernelSU-Next
-          patch -p1 --dry-run < ../../susfs/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
-          cd ..
-
-          echo "=== TESTING KERNEL 4.19 SUSFS PATCH ==="
-          patch -p1 --dry-run < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
+          git clone --depth=1 "${GH}/WildKernels/kernel_patches.git" wk_patches
+          find wk_patches -maxdepth 3 -iname "*susfs*" -o -iname "*ksun*"
           exit 1
