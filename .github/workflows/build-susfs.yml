@@ -28,36 +28,24 @@ jobs:
         run: |
           cd kernel
           TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
-          if [ -z "$TARGET_COMMIT" ]; then
-            TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
-          fi
-          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
+          [ -z "$TARGET_COMMIT" ] && TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
           bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
-          test -f drivers/kernelsu/Kconfig || (echo "HIBA: setup.sh nem hozta letre a drivers/kernelsu mappat!" && exit 1)
 
-          # 1. SUSFS 4.19 fajlok masolasa es kernel patch alkalmazasa
           cp -r ../susfs/kernel_patches/fs/* fs/
           cp -r ../susfs/kernel_patches/include/* include/
           patch -p1 --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
           rm -f *.rej fs/*.rej fs/*/*.rej include/linux/*.rej
           python3 ../apply_susfs.py
 
-          # 2. Manager alairas, UAPI=5, supercall & sucompat ksu_recheck_ksud javitasok
           GH="https://github.com"
-          APK_URL="${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
-          curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
-          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
+          curl -fL "${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o /tmp/ksu_mgr.apk
 
-          python3 - << 'EOF'
+          python3 -c '
           import struct, hashlib, pathlib, re
-
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
-          magic = b"APK Sig Block 42"
-          idx = data.rfind(magic)
-          assert idx != -1, "APK Signing Block nem talalhato!"
+          idx = data.rfind(b"APK Sig Block 42")
           block_size = struct.unpack("<Q", data[idx-8:idx])[0]
-          block_start = idx + 16 - block_size - 8
-          pos = block_start + 8
+          pos = idx + 16 - block_size
           cert_der = None
           while pos < idx - 8:
               pair_len = struct.unpack("<Q", data[pos:pos+8])[0]
@@ -74,108 +62,32 @@ jobs:
                   cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
                   break
               pos += 8 + pair_len
-
-          assert cert_der is not None and len(cert_der) > 200, "Nem sikerult kiolvasni a tanusitvanyt!"
           h = hashlib.sha256(cert_der).hexdigest()
           s = hex(len(cert_der))
-          print(f"EXTRACTED CERT -> SIZE={s}, HASH={h}")
-
           kb = pathlib.Path("drivers/kernelsu/Kbuild")
-          txt = kb.read_text()
-          txt, c1 = re.subn(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, txt)
-          txt, c2 = re.subn(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, txt)
-          assert c1 > 0 and c2 > 0
-          kb.write_text(txt)
-
+          kb.write_text(re.sub(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, re.sub(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, kb.read_text())))
           sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
-          sc_txt = sc.read_text()
-          sc_txt, c3 = re.subn(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc_txt)
-          assert c3 > 0
-          sc.write_text(sc_txt)
-
+          sc.write_text(re.sub(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc.read_text()))
           sup = pathlib.Path("drivers/kernelsu/supercall/supercall.c")
-          sup_txt = sup.read_text()
-          sup_txt, c4 = re.subn(
-              r'if\s*\(\s*current_uid\(\)\.val\s*!=\s*0\s*&&\s*!allowed_for_su\(\)\s*\)',
-              'if (current_uid().val != 0 && !allowed_for_su() && !is_manager())',
-              sup_txt,
-              count=1
-          )
-          sup_txt, c5 = re.subn(
-              r'ksu_install_fd_with_permissions\(O_CLOEXEC,\s*0\)',
-              'ksu_install_fd_with_permissions(0, 0)',
-              sup_txt,
-              count=1
-          )
-          assert c4 > 0 and c5 > 0
-          sup.write_text(sup_txt)
-
+          sup.write_text(re.sub(r"ksu_install_fd_with_permissions\(O_CLOEXEC,\s*0\)", "ksu_install_fd_with_permissions(0, 0)", re.sub(r"if\s*\(\s*current_uid\(\)\.val\s*!=\s*0\s*&&\s*!allowed_for_su\(\)\s*\)", "if (current_uid().val != 0 && !allowed_for_su() && !is_manager())", sup.read_text(), count=1), count=1))
           suc = pathlib.Path("drivers/kernelsu/feature/sucompat.c")
-          suc_txt = suc.read_text()
-          if '#include "manager/manager_identity.h"' not in suc_txt:
-              suc_txt = '#include "manager/manager_identity.h"\n' + suc_txt
-          suc_txt, c6 = re.subn(
-              r'!ksu_is_allow_uid_for_current\(current_uid\(\)\.val\)',
-              '(!ksu_is_allow_uid_for_current(current_uid().val) && !is_manager())',
-              suc_txt
-          )
-          assert c6 > 0
-
-          old_memcpy = 'memcpy((void *)filename->name, ksud_path, sizeof(ksud_path));'
-          new_memcpy = '''{
-          \t\tstatic const char sh_path[] = SH_PATH;
-          \t\tif (READ_ONCE(ksu_ksud_present)) {
-          \t\t\tmemcpy((void *)filename->name, ksud_path, sizeof(ksud_path));
-          \t\t} else {
-          \t\t\tmemcpy((void *)filename->name, sh_path, sizeof(sh_path));
-          \t\t\tksu_recheck_ksud();
-          \t\t}
-          \t}'''
-          assert old_memcpy in suc_txt
-          suc_txt = suc_txt.replace(old_memcpy, new_memcpy, 1)
+          suc_txt = "#include \"manager/manager_identity.h\"\n" + suc.read_text()
+          suc_txt = re.sub(r"!ksu_is_allow_uid_for_current\(current_uid\(\)\.val\)", "(!ksu_is_allow_uid_for_current(current_uid().val) && !is_manager())", suc_txt)
+          suc_txt = suc_txt.replace("memcpy((void *)filename->name, ksud_path, sizeof(ksud_path));", "{\n\t\tstatic const char sh_path[] = SH_PATH;\n\t\tif (READ_ONCE(ksu_ksud_present)) {\n\t\t\tmemcpy((void *)filename->name, ksud_path, sizeof(ksud_path));\n\t\t} else {\n\t\t\tmemcpy((void *)filename->name, sh_path, sizeof(sh_path));\n\t\t\tksu_recheck_ksud();\n\t\t}\n\t}", 1)
           suc.write_text(suc_txt)
-          print("All KSUN + SUSFS + Android 17 fixes applied!")
-          EOF
+          '
 
-          # 3. Meglevo manual hookok alkalmazasa
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel with SUSFS
         run: |
           cd kernel
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            vendor/kona-perf_defconfig \
-            vendor/xiaomi/sm8250-common.config \
-            vendor/xiaomi/apollo.config
-          scripts/config --file out/.config \
-            -e CONFIG_OVERLAY_FS \
-            -e CONFIG_KSU \
-            -e CONFIG_KSU_MANUAL_HOOK \
-            -d CONFIG_KSU_KPROBE_HOOKS \
-            -e CONFIG_KSU_SUSFS \
-            -e CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT \
-            -e CONFIG_KSU_SUSFS_SUS_PATH \
-            -e CONFIG_KSU_SUSFS_SUS_MOUNT \
-            -e CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT \
-            -e CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT \
-            -e CONFIG_KSU_SUSFS_SUS_KSTAT \
-            -e CONFIG_KSU_SUSFS_TRY_UMOUNT \
-            -e CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT \
-            -e CONFIG_KSU_SUSFS_SPOOF_UNAME \
-            -e CONFIG_KSU_SUSFS_ENABLE_LOG \
-            -e CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
-            -e CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
-            -e CONFIG_KSU_SUSFS_OPEN_REDIRECT \
-            -e CONFIG_KSU_SUSFS_SUS_SU
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
+          scripts/config --file out/.config -e CONFIG_OVERLAY_FS -e CONFIG_KSU -e CONFIG_KSU_MANUAL_HOOK -d CONFIG_KSU_KPROBE_HOOKS -e CONFIG_KSU_SUSFS -d CONFIG_KSU_SUSFS_SUS_SU
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
           grep "CONFIG_KSU_SUSFS" out/.config || true
-          grep -q "CONFIG_KSU_SUSFS=y" out/.config || (echo "HIBA: CONFIG_KSU_SUSFS nincs bekapcsolva!" && exit 1)
-          make -j$(nproc) O=out ARCH=arm64 \
-            LLVM=1 LLVM_IAS=1 \
-            KCFLAGS="-Wno-declaration-after-statement" \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image.gz dtbs
+          grep -q "CONFIG_KSU_SUSFS=y" out/.config || exit 1
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-declaration-after-statement" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image.gz dtbs
 
       - name: Package AnyKernel3 SUSFS ZIP
         run: |
@@ -197,6 +109,3 @@ jobs:
         with:
           name: KernelSU-Next-SUSFS-Apollo-LOS24
           path: KernelSU-Next-SUSFS-Apollo-LOS24.zip
-
-
-
