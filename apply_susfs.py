@@ -235,6 +235,18 @@ def patch_ksu_bridge():
         p.write_text(txt + "\n" + bridge)
         print("Patched: drivers/kernelsu/extras.c")
 
+    sys_p = pathlib.Path("kernel/sys.c")
+    sys_txt = sys_p.read_text()
+    if "ksu_handle_susfs_prctl" not in sys_txt:
+        decl = "#ifdef CONFIG_KSU_SUSFS\nextern int ksu_handle_susfs_prctl(int option, unsigned long arg2, unsigned long arg3, unsigned long arg4, unsigned long arg5);\n#endif\n"
+        sys_txt = sys_txt.replace("SYSCALL_DEFINE5(prctl,", decl + "\nSYSCALL_DEFINE5(prctl,", 1)
+        hook = "#ifdef CONFIG_KSU_SUSFS\n\tif (ksu_handle_susfs_prctl(option, arg2, arg3, arg4, arg5))\n\t\treturn 0;\n#endif\n"
+        sys_txt = sys_txt.replace("SYSCALL_DEFINE5(prctl, int, option, unsigned long, arg2, unsigned long, arg3,\n\t\tunsigned long, arg4, unsigned long, arg5)\n{", "SYSCALL_DEFINE5(prctl, int, option, unsigned long, arg2, unsigned long, arg3,\n\t\tunsigned long, arg4, unsigned long, arg5)\n{\n" + hook, 1)
+        assert "ksu_handle_susfs_prctl(option" in sys_txt, "prctl not patched in kernel/sys.c"
+        sys_p.write_text(sys_txt)
+        print("Patched: kernel/sys.c (wired SUSFS prctl handler)")
+
+
 add_kconfig()
 patch_mount_h()
 patch_task_mmu()
