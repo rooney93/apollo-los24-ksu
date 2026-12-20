@@ -1,4 +1,4 @@
-name: Show alloc_vfsmnt in fs/namespace.c
+name: Inspect SUSFS API and KSUN dispatch.c
 
 on:
   workflow_dispatch:
@@ -7,9 +7,19 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Print vfs_kern_mount and clone_mnt in fs/namespace.c
+      - name: Check susfs.h and KSUN dispatch.c
         run: |
           GH="https://github.com"
-          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          grep -n -C 12 "alloc_vfsmnt" kernel/fs/namespace.c | head -n 90
+          GL="https://gitlab.com"
+          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
+          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
+
+          echo "=== SUSFS.H DECLARATIONS ==="
+          cat susfs/kernel_patches/include/linux/susfs.h
+
+          echo "=== KSUN DISPATCH.C (SUSFS PART) ==="
+          grep -n -C 25 "0x555e" ksu_src/kernel/supercall/dispatch.c || grep -n -C 25 -i "susfs" ksu_src/kernel/supercall/dispatch.c || true
+
+          echo "=== KSUN CORE/INIT.C ==="
+          cat ksu_src/kernel/core/init.c
           exit 1
