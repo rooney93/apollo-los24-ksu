@@ -10,9 +10,10 @@ jobs:
       - name: Clone kernel, KernelSU-Next and susfs4ksu (kernel-4.19)
         run: |
           GH="https://github.com"
+          GL="https://gitlab.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          git clone -b kernel-4.19 "https://gitlab.com" susfs
+          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
 
           echo "=== SUSFS FILES ==="
           ls -la susfs susfs/kernel_patches susfs/kernel_patches/KernelSU
