@@ -1,4 +1,4 @@
-name: Show WK fix_dispatch and fix_init
+name: Inspect ksu_susfs main.c
 
 on:
   workflow_dispatch:
@@ -7,12 +7,9 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Print fix_dispatch.c.patch and fix_init.c.patch
+      - name: Print ksu_susfs main.c
         run: |
-          GH="https://github.com"
-          git clone --depth=1 "${GH}/WildKernels/kernel_patches.git" wk_patches
-          echo "=== FIX_INIT.C.PATCH ==="
-          cat wk_patches/next/susfs_fix_patches/v2.4.0/fix_init.c.patch
-          echo "=== FIX_DISPATCH.C.PATCH ==="
-          cat wk_patches/next/susfs_fix_patches/v2.4.0/fix_dispatch.c.patch
+          GL="https://gitlab.com"
+          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
+          head -n 120 susfs/ksu_susfs/jni/main.c
           exit 1
