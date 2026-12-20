@@ -1,20 +1,101 @@
 import pathlib
 
+def add_kconfig():
+    kc = pathlib.Path("drivers/kernelsu/Kconfig")
+    txt = kc.read_text()
+    susfs_kconfig = """
+menu "SUSFS"
+config KSU_SUSFS
+    bool "KernelSU addon SUSFS"
+    depends on KSU
+    default y
+
+config KSU_SUSFS_HAS_MAGIC_MOUNT
+    bool "Enable to hide magic mount"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_SUS_PATH
+    bool "Enable to hide suspicious path"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_SUS_MOUNT
+    bool "Enable to hide suspicious mounts"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
+    bool "Enable to hide KSU default mounts automatically"
+    depends on KSU_SUSFS_SUS_MOUNT
+    default y
+
+config KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT
+    bool "Enable to hide suspicious bind mounts automatically"
+    depends on KSU_SUSFS_SUS_MOUNT
+    default y
+
+config KSU_SUSFS_SUS_KSTAT
+    bool "Enable to spoof suspicious kstat"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_TRY_UMOUNT
+    bool "Enable to use ksu try_umount"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT
+    bool "Enable to add bind mounts to ksu try_umount automatically"
+    depends on KSU_SUSFS_TRY_UMOUNT
+    default y
+
+config KSU_SUSFS_SPOOF_UNAME
+    bool "Enable to spoof uname"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_ENABLE_LOG
+    bool "Enable logging susfs log to kernel"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+    bool "Enable to automatically hide ksu and susfs symbols from /proc/kallsyms"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+    bool "Enable to spoof /proc/bootconfig or /proc/cmdline"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_OPEN_REDIRECT
+    bool "Enable to redirect a path to be opened with another path"
+    depends on KSU_SUSFS
+    default y
+
+config KSU_SUSFS_SUS_SU
+    bool "Enable SUS-SU in runtime"
+    depends on KSU_SUSFS && KSU_WITH_KPROBES
+    default n
+endmenu
+"""
+    if "config KSU_SUSFS\n" not in txt:
+        idx = txt.rfind("endmenu")
+        assert idx != -1, "endmenu not found in drivers/kernelsu/Kconfig"
+        kc.write_text(txt[:idx] + susfs_kconfig + "\n" + txt[idx:])
+        print("Patched: drivers/kernelsu/Kconfig")
+
 def patch_mount_h():
     p = pathlib.Path("include/linux/mount.h")
     txt = p.read_text()
     if "susfs_mnt_id_backup" in txt:
-        print("include/linux/mount.h already patched by --fuzz=3")
         return
-    target = "struct vfsmount {"
-    idx = txt.find(target)
-    assert idx != -1, "struct vfsmount not found"
+    idx = txt.find("struct vfsmount {")
     end = txt.find("void *data;", idx)
-    assert end != -1, "void *data; in struct vfsmount not found"
-    ins = """#ifdef CONFIG_KSU_SUSFS
-\tu64 susfs_mnt_id_backup;
-#endif
-\t"""
+    assert idx != -1 and end != -1
+    ins = "#ifdef CONFIG_KSU_SUSFS\n\tu64 susfs_mnt_id_backup;\n#endif\n\t"
     p.write_text(txt[:end] + ins + txt[end:])
     print("Patched: include/linux/mount.h")
 
@@ -22,14 +103,10 @@ def patch_task_mmu():
     p = pathlib.Path("fs/proc/task_mmu.c")
     txt = p.read_text()
     if "susfs_def.h" in txt:
-        print("fs/proc/task_mmu.c already patched by --fuzz=3")
         return
     needle = "#include <linux/mm_inline.h>"
-    assert needle in txt, "mm_inline.h not found in task_mmu.c"
-    rep = needle + """
-#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
-#include <linux/susfs_def.h>
-#endif"""
+    assert needle in txt
+    rep = needle + "\n#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT\n#include <linux/susfs_def.h>\n#endif"
     p.write_text(txt.replace(needle, rep, 1))
     print("Patched: fs/proc/task_mmu.c")
 
@@ -39,7 +116,7 @@ def patch_namespace():
 
     if "susfs_mnt_id_ida" not in txt:
         h1_needle = '#include "pnode.h"\n#include "internal.h"'
-        assert h1_needle in txt, '#include "internal.h" not found in fs/namespace.c'
+        assert h1_needle in txt
         h1_rep = '''#if defined(CONFIG_KSU_SUSFS_SUS_MOUNT) || defined(CONFIG_KSU_SUSFS_TRY_UMOUNT)
 #include <linux/susfs_def.h>
 #endif
@@ -54,8 +131,8 @@ extern bool susfs_is_current_zygote_domain(void);
 static DEFINE_IDA(susfs_mnt_id_ida);
 static DEFINE_IDA(susfs_mnt_group_ida);
 
-#define CL_ZYGOTE_COPY_MNT_NS BIT(24) /* used by copy_mnt_ns() */
-#define CL_COPY_MNT_NS BIT(25) /* used by copy_mnt_ns() */
+#define CL_ZYGOTE_COPY_MNT_NS BIT(24)
+#define CL_COPY_MNT_NS BIT(25)
 #endif
 
 #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
@@ -72,7 +149,6 @@ bool susfs_is_auto_add_try_umount_for_bind_mount_enabled = true;
 #endif'''
         txt = txt.replace(h1_needle, h1_rep, 1)
 
-    # Hunk 7: vfs_create_mount -> alloc_vfsmnt(fc->source ?: "none")
     h7_old = '\tmnt = alloc_vfsmnt(fc->source ?: "none");'
     h7_new = """#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 \tif (unlikely(susfs_is_current_ksu_domain())) {
@@ -84,10 +160,9 @@ bypass_orig_flow:
 #else
 \tmnt = alloc_vfsmnt(fc->source ?: "none");
 #endif"""
-    assert h7_old in txt, 'alloc_vfsmnt(fc->source ?: "none") not found in fs/namespace.c'
+    assert h7_old in txt
     txt = txt.replace(h7_old, h7_new, 1)
 
-    # Hunk 9: clone_mnt -> alloc_vfsmnt(old->mnt_devname)
     h9_old = "\tmnt = alloc_vfsmnt(old->mnt_devname);"
     h9_new = """#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 \tbool is_current_ksu_domain = susfs_is_current_ksu_domain();
@@ -117,29 +192,20 @@ bypass_orig_flow:
 #else
 \tmnt = alloc_vfsmnt(old->mnt_devname);
 #endif"""
-    assert h9_old in txt, "alloc_vfsmnt(old->mnt_devname) not found in fs/namespace.c"
+    assert h9_old in txt
     txt = txt.replace(h9_old, h9_new, 1)
 
     if "susfs_last_fake_mnt_id" not in txt:
-        h10_old = """\tmnt->mnt.mnt_root = dget(root);
-\tmnt->mnt_mountpoint = mnt->mnt.mnt_root;
-\tmnt->mnt_parent = mnt;"""
-        h10_new = h10_old + """
-
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-\tif (likely(is_current_zygote_domain) && !(flag & CL_ZYGOTE_COPY_MNT_NS)) {
-\t\tmnt->mnt.susfs_mnt_id_backup = mnt->mnt_id;
-\t\tmnt->mnt_id = current->susfs_last_fake_mnt_id++;
-\t}
-#endif"""
-        assert h10_old in txt, "mnt->mnt_parent = mnt not found in fs/namespace.c"
+        h10_old = "\tmnt->mnt.mnt_root = dget(root);\n\tmnt->mnt_mountpoint = mnt->mnt.mnt_root;\n\tmnt->mnt_parent = mnt;"
+        h10_new = h10_old + "\n\n#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT\n\tif (likely(is_current_zygote_domain) && !(flag & CL_ZYGOTE_COPY_MNT_NS)) {\n\t\tmnt->mnt.susfs_mnt_id_backup = mnt->mnt_id;\n\t\tmnt->mnt_id = current->susfs_last_fake_mnt_id++;\n\t}\n#endif"
+        assert h10_old in txt
         txt = txt.replace(h10_old, h10_new, 1)
 
     p.write_text(txt)
-    print("Patched: fs/namespace.c cleanly!")
+    print("Patched: fs/namespace.c")
 
+add_kconfig()
 patch_mount_h()
 patch_task_mmu()
 patch_namespace()
-print("All SUSFS 4.19 reject fixes applied cleanly!")
-
+print("All SUSFS 4.19 patches applied!")
