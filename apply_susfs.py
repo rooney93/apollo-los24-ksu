@@ -215,7 +215,8 @@ def patch_ksu_bridge():
 #include <linux/namei.h>
 #include <linux/susfs.h>
 #include "selinux/selinux.h"
-#include "feature/kernel_umount.h"
+
+extern int path_umount(struct path *path, int flags);
 
 bool susfs_is_current_ksu_domain(void)
 {
@@ -232,7 +233,7 @@ void ksu_try_umount(const char *mnt, int flags)
 \tstruct path path;
 \tif (kern_path(mnt, 0, &path))
 \t\treturn;
-\tksu_umount_mnt(&path, flags);
+\tpath_umount(&path, flags);
 }
 
 void susfs_try_umount_all(uid_t uid)
