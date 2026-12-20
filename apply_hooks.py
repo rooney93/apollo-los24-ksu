@@ -75,22 +75,22 @@ extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statb
     txt, n = re.subn(r"(int vfs_statx\([^{]*\{)", r"\1\n" + hook, txt, count=1)
     assert n == 1, "vfs_statx not found"
 
-    # Rugalmas illesztes barmilyen SYSCALL_DEFINE2(newfstat, ...) alairasra!
+    # newfstat hook: a fuggveny vegen levo return elott hivjuk meg!
     m = re.search(r"SYSCALL_DEFINE2\(newfstat,\s*unsigned int,\s*(\w+),\s*struct stat __user \*,\s*(\w+)\)\s*\{", txt)
     assert m, "SYSCALL_DEFINE2(newfstat) header not found in fs/stat.c"
     fd_var, sb_var = m.group(1), m.group(2)
     body_start = m.end()
-    m_ret = re.search(r"\n\s*return\s+(cp_new_stat\([^;]+\));", txt[body_start:])
-    assert m_ret, "return cp_new_stat(...) not found in newfstat"
-    ret_expr = m_ret.group(1)
+    m_end = re.search(r"\n\s*return\s+([^;]+);\s*\n\}", txt[body_start:])
+    assert m_end, "return statement in newfstat not found"
+    ret_val = m_end.group(1).strip()
     rep = f"""
-\tint ret = {ret_expr};
 #ifdef CONFIG_KSU_MANUAL_HOOK
-\tif (!ret)
+\tif (!({ret_val}))
 \t\tksu_handle_newfstat_ret(&{fd_var}, &{sb_var});
 #endif
-\treturn ret;"""
-    txt = txt[:body_start + m_ret.start()] + rep + txt[body_start + m_ret.end():]
+\treturn {ret_val};
+}}"""
+    txt = txt[:body_start + m_end.start()] + rep + txt[body_start + m_end.end():]
     return txt
 
 def patch_input(txt):
@@ -185,3 +185,4 @@ patch_file("kernel/sys.c", patch_sys)
 patch_file("kernel/reboot.c", patch_reboot)
 patch_file("fs/namespace.c", patch_namespace)
 print("All manual hooks (including newfstat init.rc size hook) applied cleanly!")
+
