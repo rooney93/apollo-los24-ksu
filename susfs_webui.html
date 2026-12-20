@@ -14,12 +14,18 @@ button{border:none;border-radius:99px;padding:12px 14px;font-size:13px;font-weig
 .tonal{background:var(--scont);color:var(--onscont)}.prim{background:var(--pri);color:var(--onpri);width:100%}.ok{background:var(--ok);color:var(--onok)}.err{background:var(--err);color:var(--onerr)}.full{grid-column:span 2}
 input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--surf2);border-radius:14px;padding:12px;font-size:14px;margin:12px 0 10px}
 .row{display:flex;gap:8px;margin-top:10px}.row input{margin:0}
-pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-size:12px;monospace;white-space:pre-wrap;word-break:break-all;min-height:90px;margin:0}
+pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-size:12px;font-family:monospace;white-space:pre-wrap;word-break:break-all;min-height:90px;margin:0}
 </style></head><body>
 <div class="bar"><div class="title">SUSFS</div><select id="ls" onchange="sl(this.value)">
 <option value="hu">Magyar</option>
 <option value="en">English</option>
 <option value="de">Deutsch</option>
+<option value="fr">Français</option>
+<option value="es">Español</option>
+<option value="it">Italiano</option>
+<option value="pt">Português</option>
+<option value="pl">Polski</option>
+<option value="ro">Română</option>
 </select></div>
 <div class="hero"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><div id="ht" style="font-size:16px;font-weight:600">Működik</div></div>
 <div class="card"><div id="ts" class="ct">Állapot</div><div class="grid">
@@ -44,12 +50,17 @@ pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-si
 <button id="bp" class="tonal" style="width:100%;margin-top:8px" onclick="sp()">Egyedi prop beállítása (+boot)</button>
 </div>
 <div class="card"><div id="to" class="ct">Kimenet</div><pre id="out">Betöltés...</pre></div>
-
 <script>
 const L={
 hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','Dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+boot)','Egyedi prop beállítása (+boot)','Kimenet','Futtatás: ','Beállítva: ','Hiányzó mező!','Hozzáadva: ','Boot szkriptek törölve!'],
 en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove dirty (+boot)','Hide Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop Guard (+boot)','Kernel Log ON','Delete Boot Script','/sdcard/Download or other...','Hide Path (+boot)','Set Custom Prop (+boot)','Output','Running: ','Set: ','Missing field!','Added: ','Boot scripts deleted!'],
-de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','VBMeta Key Digest Fix (+Boot)','Boot & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','/sdcard/Download oder andere...','Pfad verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!']
+de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','VBMeta Key Digest Fix (+Boot)','Boot & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','/sdcard/Download oder andere...','Pfad verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!'],
+fr:['Actif','État','Auto-vérification rapide','Version','Variante','Fonctions','Kernel uname','Masquage & Spoofing (post-fs-data)','Supprimer -dirty (+boot)','Masquer Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protection Boot & Prop (+boot)','Log Kernel ON','Supprimer script boot','/sdcard/Download ou autre...','Masquer chemin (+boot)','Définir Prop perso (+boot)','Sortie','Exécution : ','Défini : ','Champ manquant !','Ajouté : ','Scripts boot supprimés !'],
+es:['Activo','Estado','Autocomprobación rápida','Versión','Variante','Funciones','Kernel uname','Ocultar y Spoofing (post-fs-data)','Quitar -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protección Boot & Prop (+boot)','Log Kernel ON','Borrar script boot','/sdcard/Download u otro...','Ocultar ruta (+boot)','Fijar Prop pers. (+boot)','Salida','Ejecutando: ','Fijado: ','¡Campo faltante!','Añadido: ','¡Scripts de arranque borrados!'],
+it:['Attivo','Stato','Autoverifica rapida','Versione','Variante','Funzioni','Kernel uname','Nascondi e Spoofing (post-fs-data)','Rimuovi -dirty (+boot)','Nascondi Mount (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protezione Boot & Prop (+boot)','Log Kernel ON','Elimina script boot','/sdcard/Download o altro...','Nascondi percorso (+boot)','Imposta Prop pers. (+boot)','Output','Esecuzione: ','Impostato: ','Campo mancante!','Aggiunto: ','Script di avvio eliminati!'],
+pt:['Ativo','Estado','Autoverificação rápida','Versão','Variante','Funções','Kernel uname','Ocultar e Spoofing (post-fs-data)','Remover -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Proteção Boot & Prop (+boot)','Log Kernel ON','Excluir script boot','/sdcard/Download ou outro...','Ocultar caminho (+boot)','Definir Prop pers. (+boot)','Saída','Executando: ','Definido: ','Campo ausente!','Adicionado: ','Scripts de boot excluídos!'],
+pl:['Działa','Status','Szybki autotest','Wersja','Wariant','Funkcje','Kernel uname','Ukrywanie i Spoofing (post-fs-data)','Usuń -dirty (+boot)','Ukryj Mounty (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Ochrona Boot & Prop (+boot)','Logi kernela WŁ','Usuń skrypt boot','/sdcard/Download lub inne...','Ukryj ścieżkę (+boot)','Ustaw własny Prop (+boot)','Wynik','Uruchamianie: ','Ustawiono: ','Brakujące pole!','Dodano: ','Skrypty rozruchowe usunięte!'],
+ro:['Activ','Stare','Autoverificare rapidă','Versiune','Variantă','Funcții','Kernel uname','Ascundere și Spoofing (post-fs-data)','Elimină -dirty (+boot)','Ascunde Mount-uri (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protecție Boot & Prop (+boot)','Jurnal Kernel ON','Șterge script boot','/sdcard/Download sau altul...','Ascunde cale (+boot)','Setează Prop pers. (+boot)','Rezultat','Se rulează: ','Setat: ','Câmp lipsă!','Adăugat: ','Scripturi boot șterse!']
 };
 const S='/data/adb/post-fs-data.d/susfs_custom.sh',S2='/data/adb/service.d/susfs_custom.sh';
 let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
@@ -87,7 +98,7 @@ function sv(cmd){
   return 'mkdir -p /data/adb/post-fs-data.d /data/adb/service.d && L="$(echo "'+b64+'" | base64 -d)" && touch '+S+' '+S2+' && chmod 755 '+S+' '+S2+' && (grep -qxF "$L" '+S+' || printf "%s\\n" "$L" >> '+S+') && (grep -qxF "$L" '+S2+' || printf "%s\\n" "$L" >> '+S2+')';
 }
 function cu(){
-  const cmd='ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026"';
+  const cmd='U=$(uname -r | sed "s/-dirty.*//"); V=$(uname -v); ksu_susfs set_uname "$U" "$V"';
   rc(cmd+' && '+sv(cmd)+' && uname -r');
 }
 function hm(){
@@ -97,14 +108,14 @@ function hm(){
   rc(c1+'; '+c2+'; '+c3+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && echo "Mounts hidden & saved!"');
 }
 function vb(){
-  const c1='resetprop -n ro.boot.vbmeta.digest fe9f1f2b3b89898791bc47829e69745550a957343295d22130048560919c87a9';
-  const c2='resetprop -n ro.boot.vbmeta.public_key_digest fe9f1f2bea3038906dc55b32046de0e57784c8ae116fd6a958f3ed86a6d2def0';
+  const c1='D=$(getprop ro.boot.vbmeta.digest); [ -n "$D" ] && resetprop -n ro.boot.vbmeta.digest "$D"';
+  const c2='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
   const c3='for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
   rc(c1+'; '+c2+'; '+c3+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && echo "VBMeta, Key Digest & LineageOS overlays fixed & saved!"');
 }
 function vk(){
-  const c1='resetprop -n ro.boot.vbmeta.public_key_digest fe9f1f2bea3038906dc55b32046de0e57784c8ae116fd6a958f3ed86a6d2def0';
-  rc(c1+'; '+sv(c1)+' && echo "ro.boot.vbmeta.public_key_digest fe9f1f2bea3038906dc55b32046de0e57784c8ae116fd6a958f3ed86a6d2def0 applied & saved!"');
+  const c1='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
+  rc(c1+'; '+sv(c1)+' && echo "VBMeta Key Digest verified & saved!"');
 }
 function pr(){
   const cmds=[
