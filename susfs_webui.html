@@ -86,7 +86,7 @@ ja:['動作中','ステータス','クイック自己診断','バージョン','
 ko:['작동 중','상태','빠른 자가 진단','버전','변형','기능','커널 uname','숨기기 및 스푸핑 (post-fs-data)','-dirty 제거 (+부팅)','마운트 숨기기 (+부팅)','VBMeta & LineageOS 수정 (+부팅)','Boot & Prop 보호 (+부팅)','로그 켜기','부팅 스크립트 삭제','/sdcard/Download 또는 사용자 경로...','경로 숨기기 (+ 부팅)','사용자 지정 Prop (+ 부팅)','출력','실행 중: ','완료: ','경로를 입력하세요!','숨김 완료: ','부팅 스크립트가 삭제되었습니다!'],
 zh:['运行中','状态','快速自检','版本','变体','功能','内核 uname','隐藏与伪装 (post-fs-data)','移除 -dirty (+自启)','隐藏挂载 (+自启)','VBMeta & LineageOS 修复 (+自启)','Boot & Prop 保护 (+自启)','开启日志','重置自启脚本','/sdcard/Download 或自定义路径...','隐藏路径 (+ 开机自启)','设置自定义 Prop (+ 开机自启)','输出','运行中：','完成：','请输入路径！','已隐藏：','自启脚本已删除！']
 };
-const S='/data/adb/post-fs-data.d/susfs_custom.sh';
+const S='/data/adb/post-fs-data.d/susfs_custom.sh',S2='/data/adb/service.d/susfs_custom.sh';
 let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
 function sl(l){
   cl=L[l]?l:'hu';localStorage.setItem('susfs_lang',cl);const t=L[cl];
@@ -117,10 +117,9 @@ function rc(c){
     const merged=[o,e].map(s=>s.trim()).filter(Boolean).join('\n');
     document.getElementById('out').textContent=merged||(t[19]+k);
   });
-}
-function sv(cmd){return `mkdir -p /data/adb/post-fs-data.d && touch ${S} && chmod 755 ${S} && grep -qxF "${cmd}" ${S} || echo "${cmd}" >> ${S}`}
-function au(){
-  rc(`echo "=== SUSFS ==="; echo "Ver: $(ksu_susfs show version) ($(ksu_susfs show variant))"; echo "=== UNAME ==="; uname -r; echo "=== VBMETA / VERIFIED ==="; echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "state: $(getprop ro.boot.verifiedbootstate) | secure: $(getprop ro.secure)"; echo "=== BOOT SCRIPT ==="; [ -f ${S} ] && cat ${S} || echo "(üres / empty)"`);
+function sv(cmd){
+  const b64=btoa(unescape(encodeURIComponent(cmd)));
+  return `mkdir -p /data/adb/post-fs-data.d /data/adb/service.d && L=$(echo "${b64}" | base64 -d) && touch ${S} ${S2} && chmod 755 ${S} ${S2} && (grep -qxF "$L" ${S} || printf '%s\n' "$L" >> ${S}) && (grep -qxF "$L" ${S2} || printf '%s\n' "$L" >> ${S2})`;
 }
 function cu(){
   const cmd='ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026"';
@@ -172,7 +171,7 @@ function sp(){
 }
 function rs(){
   const t=L[cl];
-  rc(`rm -f ${S} /data/adb/service.d/susfs_custom.sh && echo "${t[22]}"`);
+  rc(`rm -f ${S} ${S2} && echo "${t[22]}"`);
 }
 window.addEventListener('error',ev=>{
   const out=document.getElementById('out');
