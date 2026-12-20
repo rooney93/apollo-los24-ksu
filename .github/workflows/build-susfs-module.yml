@@ -1,4 +1,4 @@
-name: Build SUSFS Companion Module (4.19 + 8-Lang WebUI)
+name: Build SUSFS Companion Module (4.19 + 19-Lang WebUI)
 
 on:
   workflow_dispatch:
@@ -14,7 +14,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip
-
       - name: Clone susfs4ksu (4.19) and package WebUI
         run: |
           GL="https://gitlab.com"
@@ -23,8 +22,7 @@ jobs:
           cp susfs_webui.html susfs/ksu_module_susfs/webroot/index.html
           cd susfs/ksu_module_susfs
           zip -r9 ../../ksu_module_susfs-4.19-webui.zip *
-
-      - name: Upload 8-Language SUSFS WebUI Module
+      - name: Upload 19-Language SUSFS WebUI Module
         uses: actions/upload-artifact@v5
         with:
           name: ksu_module_susfs-4.19-webui
