@@ -1,8 +1,11 @@
-import pathlib, re
+import pathlib
 
 def patch_mount_h():
     p = pathlib.Path("include/linux/mount.h")
     txt = p.read_text()
+    if "susfs_mnt_id_backup" in txt:
+        print("include/linux/mount.h already patched by --fuzz=3")
+        return
     target = "struct vfsmount {"
     idx = txt.find(target)
     assert idx != -1, "struct vfsmount not found"
@@ -18,6 +21,9 @@ def patch_mount_h():
 def patch_task_mmu():
     p = pathlib.Path("fs/proc/task_mmu.c")
     txt = p.read_text()
+    if "susfs_def.h" in txt:
+        print("fs/proc/task_mmu.c already patched by --fuzz=3")
+        return
     needle = "#include <linux/mm_inline.h>"
     assert needle in txt, "mm_inline.h not found in task_mmu.c"
     rep = needle + """
@@ -31,10 +37,10 @@ def patch_namespace():
     p = pathlib.Path("fs/namespace.c")
     txt = p.read_text()
 
-    # Hunk 1: header deklaraciok #include "internal.h" utan
-    h1_needle = '#include "internal.h"'
-    assert h1_needle in txt, '#include "internal.h" not found in fs/namespace.c'
-    h1_rep = '''#if defined(CONFIG_KSU_SUSFS_SUS_MOUNT) || defined(CONFIG_KSU_SUSFS_TRY_UMOUNT)
+    if "susfs_mnt_id_ida" not in txt:
+        h1_needle = '#include "pnode.h"\n#include "internal.h"'
+        assert h1_needle in txt, '#include "internal.h" not found in fs/namespace.c'
+        h1_rep = '''#if defined(CONFIG_KSU_SUSFS_SUS_MOUNT) || defined(CONFIG_KSU_SUSFS_TRY_UMOUNT)
 #include <linux/susfs_def.h>
 #endif
 
@@ -64,24 +70,24 @@ bool susfs_is_auto_add_sus_bind_mount_enabled = true;
 extern void susfs_auto_add_try_umount_for_bind_mount(struct path *path);
 bool susfs_is_auto_add_try_umount_for_bind_mount_enabled = true;
 #endif'''
-    txt = txt.replace('#include "pnode.h"\n#include "internal.h"', h1_rep, 1)
+        txt = txt.replace(h1_needle, h1_rep, 1)
 
-    # Hunk 7: vfs_kern_mount alloc_vfsmnt(name)
-    h7_old = "\tmnt = alloc_vfsmnt(name);"
+    # Hunk 7: vfs_create_mount -> alloc_vfsmnt(fc->source ?: "none")
+    h7_old = '\tmnt = alloc_vfsmnt(fc->source ?: "none");'
     h7_new = """#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 \tif (unlikely(susfs_is_current_ksu_domain())) {
-\t\tmnt = alloc_vfsmnt(name, true, 0);
+\t\tmnt = alloc_vfsmnt(fc->source ?: "none", true, 0);
 \t\tgoto bypass_orig_flow;
 \t}
-\tmnt = alloc_vfsmnt(name, false, 0);
+\tmnt = alloc_vfsmnt(fc->source ?: "none", false, 0);
 bypass_orig_flow:
 #else
-\tmnt = alloc_vfsmnt(name);
+\tmnt = alloc_vfsmnt(fc->source ?: "none");
 #endif"""
-    assert h7_old in txt, "alloc_vfsmnt(name) not found in fs/namespace.c"
+    assert h7_old in txt, 'alloc_vfsmnt(fc->source ?: "none") not found in fs/namespace.c'
     txt = txt.replace(h7_old, h7_new, 1)
 
-    # Hunk 9: clone_mnt alloc_vfsmnt(old->mnt_devname)
+    # Hunk 9: clone_mnt -> alloc_vfsmnt(old->mnt_devname)
     h9_old = "\tmnt = alloc_vfsmnt(old->mnt_devname);"
     h9_new = """#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 \tbool is_current_ksu_domain = susfs_is_current_ksu_domain();
@@ -114,11 +120,11 @@ bypass_orig_flow:
     assert h9_old in txt, "alloc_vfsmnt(old->mnt_devname) not found in fs/namespace.c"
     txt = txt.replace(h9_old, h9_new, 1)
 
-    # Hunk 10: clone_mnt mnt->mnt_parent = mnt;
-    h10_old = """\tmnt->mnt.mnt_root = dget(root);
+    if "susfs_last_fake_mnt_id" not in txt:
+        h10_old = """\tmnt->mnt.mnt_root = dget(root);
 \tmnt->mnt_mountpoint = mnt->mnt.mnt_root;
 \tmnt->mnt_parent = mnt;"""
-    h10_new = h10_old + """
+        h10_new = h10_old + """
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 \tif (likely(is_current_zygote_domain) && !(flag & CL_ZYGOTE_COPY_MNT_NS)) {
@@ -126,15 +132,14 @@ bypass_orig_flow:
 \t\tmnt->mnt_id = current->susfs_last_fake_mnt_id++;
 \t}
 #endif"""
-    assert h10_old in txt, "mnt->mnt_parent = mnt not found in fs/namespace.c"
-    txt = txt.replace(h10_old, h10_new, 1)
+        assert h10_old in txt, "mnt->mnt_parent = mnt not found in fs/namespace.c"
+        txt = txt.replace(h10_old, h10_new, 1)
 
     p.write_text(txt)
-    print("Patched: fs/namespace.c (all 4 rejected hunks applied)")
+    print("Patched: fs/namespace.c cleanly!")
 
 patch_mount_h()
 patch_task_mmu()
 patch_namespace()
 print("All SUSFS 4.19 reject fixes applied cleanly!")
-
 
