@@ -9,6 +9,7 @@
 #include <linux/susfs_def.h>
 #include "selinux/selinux.h"
 #include "policy/allowlist.h"
+#include "manager/manager_identity.h"
 
 extern int path_umount(struct path *path, int flags);
 extern void susfs_run_try_umount_for_current_mnt_ns(void);
