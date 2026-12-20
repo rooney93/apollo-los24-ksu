@@ -208,7 +208,7 @@ def patch_ksu_bridge():
     init_p = pathlib.Path("drivers/kernelsu/core/init.c")
     init_txt = init_p.read_text()
     if "susfs_init();" not in init_txt:
-        init_txt = "#ifdef CONFIG_KSU_SUSFS\n#include <linux/susfs.h>\n#endif\n" + init_txt
+        init_txt = "#ifdef CONFIG_KSU_SUSFS\n#include <linux/stat.h>\n#include <linux/susfs.h>\n#endif\n" + init_txt
         target = "\tksu_supercalls_init();"
         rep = target + "\n#ifdef CONFIG_KSU_SUSFS\n\tsusfs_init();\n#endif"
         assert target in init_txt
