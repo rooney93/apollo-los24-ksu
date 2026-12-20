@@ -98,16 +98,32 @@ function sl(l){
   document.getElementById('pi').placeholder=t[14];
 }
 let cid=0;
-function ex(c,cb){const n='kcb_'+(++cid);window[n]=(k,o,e)=>{delete window[n];cb&&cb(k,o||'',e||'')};window.ksu&&ksu.exec?ksu.exec(c,'{}',n):document.getElementById('out').textContent='No WebUI API'}
-function rc(c){const t=L[cl];document.getElementById('out').textContent=t[18]+c;ex(c,(k,o,e)=>document.getElementById('out').textContent=(o+'
-'+e).trim()||(t[19]+k))}
+function ex(c,cb){
+  const n='kcb_'+(++cid);
+  window[n]=(k,o,e)=>{delete window[n];cb&&cb(k,o||'',e||'')};
+  if(window.ksu&&typeof ksu.exec==='function'){
+    ksu.exec(c,'{}',n);
+  }else{
+    const msg='No WebUI API (window.ksu.exec missing)';
+    document.getElementById('out').textContent=msg;
+    cb&&cb(1,'',msg);
+  }
+}
+function rc(c){
+  const t=L[cl];
+  document.getElementById('out').textContent=t[18]+c;
+  ex(c,(k,o,e)=>{
+    const merged=[o,e].map(s=>s.trim()).filter(Boolean).join('\n');
+    document.getElementById('out').textContent=merged||(t[19]+k);
+  });
+}
 function sv(cmd){return `mkdir -p /data/adb/post-fs-data.d && touch ${S} && chmod 755 ${S} && grep -qxF "${cmd}" ${S} || echo "${cmd}" >> ${S}`}
 function au(){
   rc(`echo "=== SUSFS ==="; echo "Ver: $(ksu_susfs show version) ($(ksu_susfs show variant))"; echo "=== UNAME ==="; uname -r; echo "=== VBMETA / VERIFIED ==="; echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "state: $(getprop ro.boot.verifiedbootstate) | secure: $(getprop ro.secure)"; echo "=== BOOT SCRIPT ==="; [ -f ${S} ] && cat ${S} || echo "(üres / empty)"`);
 }
 function cu(){
-  const cmd='ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 \"#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026\"';
-  rc(`ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026" && ${sv(cmd)} && uname -r`);
+  const cmd='ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026"';
+  rc(`${cmd} && ${sv(cmd)} && uname -r`);
 }
 function hm(){
   const c1='ksu_susfs add_sus_mount /data/adb';
@@ -118,8 +134,8 @@ function hm(){
 }
 function vb(){
   const c1='resetprop -n ro.boot.vbmeta.digest fe9f1f2b3b09898791bc47829e69745550a957343295d22130040560919c87a9';
-  const c2='for f in /product/overlay/*[Ll]ineage*; do [ -e \"$f\" ] && ksu_susfs add_sus_path \"$f\"; done';
-  rc(`${c1}; for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done; ${sv(c1)} && ${sv(c2)} && echo "VBMeta & LineageOS overlays fixed & saved!"`);
+  const c2='for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
+  rc(`${c1}; ${c2}; ${sv(c1)} && ${sv(c2)} && echo "VBMeta & LineageOS overlays fixed & saved!"`);
 }
 function pr(){
   const cmds=[
@@ -139,18 +155,28 @@ function pr(){
 function ap(){
   const t=L[cl],p=document.getElementById('pi').value.trim();
   if(!p){document.getElementById('out').textContent=t[20];return}
-  const cmd=`ksu_susfs add_sus_path \"${p}\"`;
-  rc(`ksu_susfs add_sus_path "${p}" && ${sv(cmd)} && echo "${t[21]}${p}"`);
+  const cmd=`ksu_susfs add_sus_path "${p}"`;
+  rc(`${cmd} && ${sv(cmd)} && echo "${t[21]}${p}"`);
 }
 function sp(){
   const t=L[cl],k=document.getElementById('pk').value.trim(),v=document.getElementById('pv').value.trim();
   if(!k||!v){document.getElementById('out').textContent=t[20];return}
-  const cmd=`resetprop -n ${k} \"${v}\"`;
-  rc(`resetprop -n ${k} "${v}" && ${sv(cmd)} && echo "${t[19]}${k}=${v}"`);
+  const cmd=`resetprop -n ${k} "${v}"`;
+  rc(`${cmd} && ${sv(cmd)} && echo "${t[19]}${k}=${v}"`);
 }
 function rs(){
   const t=L[cl];
   rc(`rm -f ${S} /data/adb/service.d/susfs_custom.sh && echo "${t[22]}"`);
 }
-window.onload=()=>{sl(cl);setTimeout(()=>ex('ksu_susfs show version',(k,o)=>{if(o.trim()){dv=o.trim();sl(cl)}au()}),250)};
+window.addEventListener('error',ev=>{
+  const out=document.getElementById('out');
+  if(out)out.textContent='JS Error: '+ev.message;
+});
+window.onload=()=>{
+  sl(cl);
+  setTimeout(()=>ex('ksu_susfs show version',(k,o,e)=>{
+    if(k===0&&o.trim()){dv=o.trim();sl(cl)}
+    au();
+  }),250);
+};
 </script></body></html>
