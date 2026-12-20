@@ -64,6 +64,7 @@ extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr, si
 def patch_stat(txt):
     decl = """#ifdef CONFIG_KSU_MANUAL_HOOK
 extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
+extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);
 #endif
 """
     txt = re.sub(r"(int vfs_statx\()", decl + r"\n\1", txt, count=1)
@@ -73,6 +74,18 @@ extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *fla
 """
     txt, n = re.subn(r"(int vfs_statx\([^{]*\{)", r"\1\n" + hook, txt, count=1)
     assert n == 1, "vfs_statx not found"
+
+    # newfstat hook az init.rc meretenek megnovelesehez!
+    newfstat_pat = r"(SYSCALL_DEFINE2\(newfstat,\s*unsigned int,\s*fd,\s*struct stat __user \*,\s*statbuf\)\s*\{[^}]*?)(\n\s*return\s+cp_new_stat\(&stat,\s*statbuf\);)"
+    newfstat_rep = r"""\1
+\tint ret = cp_new_stat(&stat, statbuf);
+#ifdef CONFIG_KSU_MANUAL_HOOK
+\tif (!ret)
+\t\tksu_handle_newfstat_ret(&fd, &statbuf);
+#endif
+\treturn ret;"""
+    txt, n2 = re.subn(newfstat_pat, newfstat_rep, txt, count=1, flags=re.DOTALL)
+    assert n2 == 1, "SYSCALL_DEFINE2(newfstat) not found in fs/stat.c"
     return txt
 
 def patch_input(txt):
@@ -166,4 +179,4 @@ patch_file("drivers/input/input.c", patch_input)
 patch_file("kernel/sys.c", patch_sys)
 patch_file("kernel/reboot.c", patch_reboot)
 patch_file("fs/namespace.c", patch_namespace)
-print("All manual hooks and path_umount backport applied cleanly!")
+print("All manual hooks (including newfstat init.rc size hook) applied cleanly!")
