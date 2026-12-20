@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUSFS 4.19 Control</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#101216;color:#e8eaed;margin:0;padding:16px}
+  .card{background:#1b1f27;border-radius:14px;padding:14px;margin-bottom:14px;border:1px solid #2c323d}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+  h2{margin:0;font-size:18px;color:#8ab4f8}
+  select{background:#101216;color:#e8eaed;border:1px solid #3c4043;border-radius:8px;padding:6px 8px;font-size:13px}
+  .sub{font-size:13px;color:#9aa0a6;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button{background:#2962ff;color:#fff;border:none;border-radius:10px;padding:11px 12px;font-size:14px;font-weight:600;cursor:pointer}
+  button.sec{background:#2d333f}
+  button.ok{background:#1e8e3e}
+  input{width:100%;box-sizing:border-box;background:#101216;color:#fff;border:1px solid #3c4043;border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
+  pre{background:#0b0d10;color:#81c995;padding:12px;border-radius:10px;font-size:12px;white-space:pre-wrap;word-break:break-all;min-height:48px;margin:0}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <h2>SUSFS v1.5.5 (Kernel 4.19)</h2>
+      <select id="langSel" onchange="setLang(this.value)">
+        <option value="hu">Magyar</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+        <option value="sr">Srpski</option>
+        <option value="ru">Русский</option>
+        <option value="zh">简体中文</option>
+      </select>
+    </div>
+    <div class="sub">Xiaomi Mi 10T (apollo) • LineageOS 24</div>
+    <div class="grid">
+      <button id="bVer" onclick="runCmd('ksu_susfs show version')">Verzió</button>
+      <button id="bVar" onclick="runCmd('ksu_susfs show variant')">Variáns</button>
+      <button id="bFeat" onclick="runCmd('ksu_susfs show enabled_features')">Aktív funkciók</button>
+      <button id="bUname" class="sec" onclick="runCmd('uname -r')">Kernel uname</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="tActions" style="margin-bottom:10px">Gyors műveletek</h2>
+    <div class="grid">
+      <button id="bClean" class="ok" onclick="cleanUname()">-dirty eltüntetése</button>
+      <button id="bLog" class="sec" onclick="runCmd('ksu_susfs enable_log 1')">Kernel log BE</button>
+    </div>
+    <input id="pathInput" type="text" placeholder="/sdcard/Download vagy egyéb útvonal...">
+    <button id="bHide" style="width:100%" onclick="addPath()">Útvonal elrejtése (sus_path + boot)</button>
+  </div>
+
+  <div class="card">
+    <div id="tOut" class="sub" style="margin-bottom:6px">Kimenet:</div>
+    <pre id="out">Készen áll. Nyomj egy gombra!</pre>
+  </div>
+
+<script>
+const I18N = {
+  hu: {
+    bVer: 'Verzió', bVar: 'Variáns', bFeat: 'Aktív funkciók', bUname: 'Kernel uname',
+    tActions: 'Gyors műveletek', bClean: '-dirty eltüntetése', bLog: 'Kernel log BE',
+    ph: '/sdcard/Download vagy egyéb útvonal...', bHide: 'Útvonal elrejtése (sus_path + boot)',
+    tOut: 'Kimenet:', ready: 'Készen áll. Nyomj egy gombra!', running: 'Futtatás: ',
+    done: 'Kész (kód: ', emptyPath: 'Írj be egy érvényes útvonalat!', saved: 'Elrejtve és elmentve: ',
+    noApi: 'Hiba: WebUI root API nem érhető el.'
+  },
+  en: {
+    bVer: 'Version', bVar: 'Variant', bFeat: 'Enabled Features', bUname: 'Kernel uname',
+    tActions: 'Quick Actions', bClean: 'Remove -dirty tag', bLog: 'Enable Kernel Log',
+    ph: '/sdcard/Download or custom path...', bHide: 'Hide Path (sus_path + boot)',
+    tOut: 'Output:', ready: 'Ready. Tap a button!', running: 'Running: ',
+    done: 'Done (code: ', emptyPath: 'Please enter a valid path!', saved: 'Hidden & saved: ',
+    noApi: 'Error: WebUI root API not available.'
+  },
+  de: {
+    bVer: 'Version', bVar: 'Variante', bFeat: 'Aktive Funktionen', bUname: 'Kernel uname',
+    tActions: 'Schnellaktionen', bClean: '-dirty entfernen', bLog: 'Kernel-Log EIN',
+    ph: '/sdcard/Download oder eigener Pfad...', bHide: 'Pfad verstecken (sus_path + Boot)',
+    tOut: 'Ausgabe:', ready: 'Bereit. Tippe auf eine Taste!', running: 'Ausführen: ',
+    done: 'Fertig (Code: ', emptyPath: 'Bitte gültigen Pfad eingeben!', saved: 'Versteckt & gespeichert: ',
+    noApi: 'Fehler: WebUI Root-API nicht verfügbar.'
+  },
+  fr: {
+    bVer: 'Version', bVar: 'Variante', bFeat: 'Fonctions actives', bUname: 'Kernel uname',
+    tActions: 'Actions rapides', bClean: 'Supprimer -dirty', bLog: 'Activer log noyau',
+    ph: '/sdcard/Download ou autre chemin...', bHide: 'Masquer le chemin (sus_path + boot)',
+    tOut: 'Sortie :', ready: 'Prêt. Appuyez sur un bouton !', running: 'Exécution : ',
+    done: 'Terminé (code : ', emptyPath: 'Veuillez entrer un chemin valide !', saved: 'Masqué et enregistré : ',
+    noApi: 'Erreur : API root WebUI indisponible.'
+  },
+  es: {
+    bVer: 'Versión', bVar: 'Variante', bFeat: 'Funciones activas', bUname: 'Kernel uname',
+    tActions: 'Acciones rápidas', bClean: 'Quitar -dirty', bLog: 'Activar log kernel',
+    ph: '/sdcard/Download u otra ruta...', bHide: 'Ocultar ruta (sus_path + boot)',
+    tOut: 'Salida:', ready: 'Listo. ¡Pulsa un botón!', running: 'Ejecutando: ',
+    done: 'Listo (código: ', emptyPath: '¡Introduce una ruta válida!', saved: 'Oculto y guardado: ',
+    noApi: 'Error: API root de WebUI no disponible.'
+  },
+  sr: {
+    bVer: 'Verzija', bVar: 'Varijanta', bFeat: 'Aktivne funkcije', bUname: 'Kernel uname',
+    tActions: 'Brze radnje', bClean: 'Ukloni -dirty', bLog: 'Kernel log UKLJ.',
+    ph: '/sdcard/Download ili druga putanja...', bHide: 'Sakrij putanju (sus_path + boot)',
+    tOut: 'Izlaz:', ready: 'Spremno. Pritisni dugme!', running: 'Pokretanje: ',
+    done: 'Završeno (kod: ', emptyPath: 'Unesi ispravnu putanju!', saved: 'Sakriveno i sačuvano: ',
+    noApi: 'Greška: WebUI root API nije dostupan.'
+  },
+  ru: {
+    bVer: 'Версия', bVar: 'Вариант', bFeat: 'Активные функции', bUname: 'Kernel uname',
+    tActions: 'Быстрые действия', bClean: 'Убрать -dirty', bLog: 'Лог ядра ВКЛ',
+    ph: '/sdcard/Download или другой путь...', bHide: 'Скрыть путь (sus_path + boot)',
+    tOut: 'Вывод:', ready: 'Готово. Нажмите кнопку!', running: 'Выполнение: ',
+    done: 'Готово (код: ', emptyPath: 'Введите корректный путь!', saved: 'Скрыто и сохранено: ',
+    noApi: 'Ошибка: WebUI root API недоступен.'
+  },
+  zh: {
+    bVer: '版本', bVar: '变体', bFeat: '已启用功能', bUname: '内核 uname',
+    tActions: '快捷操作', bClean: '移除 -dirty 标识', bLog: '开启内核日志',
+    ph: '/sdcard/Download 或自定义路径...', bHide: '隐藏路径 (sus_path + 开机自启)',
+    tOut: '输出：', ready: '就绪，请点击按钮！', running: '正在执行：',
+    done: '完成（状态码：', emptyPath: '请输入有效路径！', saved: '已隐藏并保存：',
+    noApi: '错误：WebUI Root API 不可用。'
+  }
+};
+
+let curLang = localStorage.getItem('susfs_lang') || 'hu';
+function setLang(l) {
+  curLang = I18N[l] ? l : 'hu';
+  localStorage.setItem('susfs_lang', curLang);
+  const t = I18N[curLang];
+  document.getElementById('langSel').value = curLang;
+  document.getElementById('bVer').textContent = t.bVer;
+  document.getElementById('bVar').textContent = t.bVar;
+  document.getElementById('bFeat').textContent = t.bFeat;
+  document.getElementById('bUname').textContent = t.bUname;
+  document.getElementById('tActions').textContent = t.tActions;
+  document.getElementById('bClean').textContent = t.bClean;
+  document.getElementById('bLog').textContent = t.bLog;
+  document.getElementById('pathInput').placeholder = t.ph;
+  document.getElementById('bHide').textContent = t.bHide;
+  document.getElementById('tOut').textContent = t.tOut;
+  document.getElementById('out').textContent = t.ready;
+}
+
+let cbId = 0;
+function execRoot(cmd, cb) {
+  const name = 'ksu_cb_' + (++cbId);
+  window[name] = function(code, stdout, stderr) {
+    delete window[name];
+    if (cb) cb(code, stdout || '', stderr || '');
+  };
+  if (window.ksu && typeof ksu.exec === 'function') {
+    ksu.exec(cmd, '{}', name);
+  } else {
+    document.getElementById('out').textContent = I18N[curLang].noApi;
+  }
+}
+
+function runCmd(cmd) {
+  const t = I18N[curLang];
+  document.getElementById('out').textContent = t.running + cmd + ' ...';
+  execRoot(cmd, (code, out, err) => {
+    document.getElementById('out').textContent = (out + '\n' + err).trim() || (t.done + code + ')');
+  });
+}
+
+function cleanUname() {
+  const cmd = 'ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026" && uname -r';
+  runCmd(cmd);
+}
+
+function addPath() {
+  const t = I18N[curLang];
+  const p = document.getElementById('pathInput').value.trim();
+  if (!p) { document.getElementById('out').textContent = t.emptyPath; return; }
+  const cmd = 'ksu_susfs add_sus_path "' + p + '" && mkdir -p /data/adb/service.d && echo \'ksu_susfs add_sus_path "' + p + '"\' >> /data/adb/service.d/susfs_custom.sh && chmod 755 /data/adb/service.d/susfs_custom.sh && echo "' + t.saved + p + '"';
+  runCmd(cmd);
+}
+
+window.addEventListener('load', () => {
+  setLang(curLang);
+  setTimeout(() => runCmd('echo "SUSFS: $(ksu_susfs show version) ($(ksu_susfs show variant))\\nKernel: $(uname -r)"'), 300);
+});
+</script>
+</body>
+</html>
