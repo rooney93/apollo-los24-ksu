@@ -1,6 +1,7 @@
 #ifdef CONFIG_KSU_SUSFS
 #include <linux/cred.h>
 #include <linux/fs.h>
+#include <linux/stat.h>
 #include <linux/path.h>
 #include <linux/namei.h>
 #include <linux/uaccess.h>
