@@ -75,17 +75,22 @@ extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statb
     txt, n = re.subn(r"(int vfs_statx\([^{]*\{)", r"\1\n" + hook, txt, count=1)
     assert n == 1, "vfs_statx not found"
 
-    # newfstat hook az init.rc meretenek megnovelesehez!
-    newfstat_pat = r"(SYSCALL_DEFINE2\(newfstat,\s*unsigned int,\s*fd,\s*struct stat __user \*,\s*statbuf\)\s*\{[^}]*?)(\n\s*return\s+cp_new_stat\(&stat,\s*statbuf\);)"
-    newfstat_rep = r"""\1
-\tint ret = cp_new_stat(&stat, statbuf);
+    # Rugalmas illesztes barmilyen SYSCALL_DEFINE2(newfstat, ...) alairasra!
+    m = re.search(r"SYSCALL_DEFINE2\(newfstat,\s*unsigned int,\s*(\w+),\s*struct stat __user \*,\s*(\w+)\)\s*\{", txt)
+    assert m, "SYSCALL_DEFINE2(newfstat) header not found in fs/stat.c"
+    fd_var, sb_var = m.group(1), m.group(2)
+    body_start = m.end()
+    m_ret = re.search(r"\n\s*return\s+(cp_new_stat\([^;]+\));", txt[body_start:])
+    assert m_ret, "return cp_new_stat(...) not found in newfstat"
+    ret_expr = m_ret.group(1)
+    rep = f"""
+\tint ret = {ret_expr};
 #ifdef CONFIG_KSU_MANUAL_HOOK
 \tif (!ret)
-\t\tksu_handle_newfstat_ret(&fd, &statbuf);
+\t\tksu_handle_newfstat_ret(&{fd_var}, &{sb_var});
 #endif
 \treturn ret;"""
-    txt, n2 = re.subn(newfstat_pat, newfstat_rep, txt, count=1, flags=re.DOTALL)
-    assert n2 == 1, "SYSCALL_DEFINE2(newfstat) not found in fs/stat.c"
+    txt = txt[:body_start + m_ret.start()] + rep + txt[body_start + m_ret.end():]
     return txt
 
 def patch_input(txt):
