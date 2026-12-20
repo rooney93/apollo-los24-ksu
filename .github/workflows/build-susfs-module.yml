@@ -1,0 +1,27 @@
+name: Build SUSFS Companion Module (4.19)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-module:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install Android NDK / Clang and zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip curl unzip
+
+      - name: Clone susfs4ksu (kernel-4.19) and package ksu_module_susfs.zip
+        run: |
+          GL="https://gitlab.com"
+          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
+          ls -la susfs/ksu_module_susfs susfs/ksu_module_susfs/tools || true
+          cd susfs/ksu_module_susfs
+          zip -r9 ../../ksu_module_susfs-4.19.zip *
+
+      - name: Upload SUSFS Module ZIP
+        uses: actions/upload-artifact@v5
+        with:
+          name: ksu_module_susfs-4.19
+          path: ksu_module_susfs-4.19.zip
