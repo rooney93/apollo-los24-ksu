@@ -1,36 +1,111 @@
-name: Build SUSFS Companion Module (4.19 + 19-Lang WebUI)
+name: Build Apollo LOS 24 KernelSU Next + SUSFS
 
 on:
   workflow_dispatch:
 
 jobs:
-  build-module:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout workflow repo
         uses: actions/checkout@v5
 
-      - name: Install tools
+      - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip
+          sudo apt-get install -y bc bison build-essential clang lld llvm cpio curl flex git libelf-dev libssl-dev python3 unzip zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi apksigner
 
-      - name: Verify WebUI source
+      - name: Clone LineageOS 24.0 kernel, KernelSU-Next, SUSFS 4.19 and AnyKernel3
         run: |
-          test -s susfs_webui.html || (echo "HIBA: susfs_webui.html hianyzik vagy ures!" && exit 1)
-
-      - name: Clone susfs4ksu (4.19) and package WebUI
-        run: |
+          GH="https://github.com"
           GL="https://gitlab.com"
+          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
+          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
-          test -d susfs/ksu_module_susfs || (echo "HIBA: ksu_module_susfs mappa hianyzik!" && exit 1)
-          mkdir -p susfs/ksu_module_susfs/webroot
-          cp susfs_webui.html susfs/ksu_module_susfs/webroot/index.html
-          (cd susfs/ksu_module_susfs && zip -r9 "../../ksu_module_susfs-4.19-webui.zip" .)
-          unzip -l ksu_module_susfs-4.19-webui.zip
+          git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Upload 19-Language SUSFS WebUI Module
+      - name: Integrate KernelSU Next + SUSFS 4.19 + Manual Hooks
+        run: |
+          cd kernel
+          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
+          [ -z "$TARGET_COMMIT" ] && TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
+          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
+
+          cp -r ../susfs/kernel_patches/fs/* fs/
+          cp -r ../susfs/kernel_patches/include/* include/
+          patch -p1 --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
+          rm -f *.rej fs/*.rej fs/*/*.rej include/linux/*.rej
+          python3 ../apply_susfs.py
+
+          GH="https://github.com"
+          curl -fL "${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o /tmp/ksu_mgr.apk
+
+          python3 -c '
+          import struct, hashlib, pathlib, re
+          data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
+          idx = data.rfind(b"APK Sig Block 42")
+          block_size = struct.unpack("<Q", data[idx-8:idx])[0]
+          pos = idx + 16 - block_size
+          cert_der = None
+          while pos < idx - 8:
+              pair_len = struct.unpack("<Q", data[pos:pos+8])[0]
+              pair_id = struct.unpack("<I", data[pos+8:pos+12])[0]
+              pair_val = data[pos+12:pos+8+pair_len]
+              if pair_id in (0x7109871a, 0xf05368c0):
+                  s_len = struct.unpack("<I", pair_val[4:8])[0]
+                  signer = pair_val[8:8+s_len]
+                  sd_len = struct.unpack("<I", signer[0:4])[0]
+                  signed_data = signer[4:4+sd_len]
+                  digests_len = struct.unpack("<I", signed_data[0:4])[0]
+                  certs_off = 4 + digests_len
+                  first_cert_len = struct.unpack("<I", signed_data[certs_off+4:certs_off+8])[0]
+                  cert_der = signed_data[certs_off+8:certs_off+8+first_cert_len]
+                  break
+              pos += 8 + pair_len
+          h = hashlib.sha256(cert_der).hexdigest()
+          s = hex(len(cert_der))
+          kb = pathlib.Path("drivers/kernelsu/Kbuild")
+          kb.write_text(re.sub(r"(KSU_NEXT_MANAGER_HASH\s*:=\s*)[0-9a-fA-F]{64}", r"\g<1>" + h, re.sub(r"(KSU_NEXT_MANAGER_SIZE\s*:=\s*)0x[0-9a-fA-F]+", r"\g<1>" + s, kb.read_text())))
+          sc = pathlib.Path("drivers/kernelsu/include/uapi/supercall.h")
+          sc.write_text(re.sub(r"(#define\s+KERNEL_SU_UAPI_VERSION\s+)6\b", r"\g<1>5", sc.read_text()))
+          sup = pathlib.Path("drivers/kernelsu/supercall/supercall.c")
+          sup.write_text(re.sub(r"ksu_install_fd_with_permissions\(O_CLOEXEC,\s*0\)", "ksu_install_fd_with_permissions(0, 0)", re.sub(r"if\s*\(\s*current_uid\(\)\.val\s*!=\s*0\s*&&\s*!allowed_for_su\(\)\s*\)", "if (current_uid().val != 0 && !allowed_for_su() && !is_manager())", sup.read_text(), count=1), count=1))
+          suc = pathlib.Path("drivers/kernelsu/feature/sucompat.c")
+          suc_txt = "#include \"manager/manager_identity.h\"\n" + suc.read_text()
+          suc_txt = re.sub(r"!ksu_is_allow_uid_for_current\(current_uid\(\)\.val\)", "(!ksu_is_allow_uid_for_current(current_uid().val) && !is_manager())", suc_txt)
+          suc_txt = suc_txt.replace("memcpy((void *)filename->name, ksud_path, sizeof(ksud_path));", "{\n\t\tstatic const char sh_path[] = SH_PATH;\n\t\tif (READ_ONCE(ksu_ksud_present)) {\n\t\t\tmemcpy((void *)filename->name, ksud_path, sizeof(ksud_path));\n\t\t} else {\n\t\t\tmemcpy((void *)filename->name, sh_path, sizeof(sh_path));\n\t\t\tksu_recheck_ksud();\n\t\t}\n\t}", 1)
+          suc.write_text(suc_txt)
+          '
+
+          python3 ../apply_hooks.py
+
+      - name: Configure and Compile Kernel with SUSFS
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
+          scripts/config --file out/.config -e CONFIG_OVERLAY_FS -e CONFIG_KSU -e CONFIG_KSU_MANUAL_HOOK -d CONFIG_KSU_KPROBE_HOOKS -e CONFIG_KSU_SUSFS -d CONFIG_KSU_SUSFS_SUS_SU
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep "CONFIG_KSU_SUSFS" out/.config || true
+          grep -q "CONFIG_KSU_SUSFS=y" out/.config || exit 1
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 KCFLAGS="-Wno-declaration-after-statement" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image.gz dtbs
+
+      - name: Package AnyKernel3 SUSFS ZIP
+        run: |
+          cd AnyKernel3
+          rm -rf .git modules patch ramdisk README.md
+          sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
+          sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
+          sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
+          sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
+          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
+          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
+          sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
+          cp ../kernel/out/arch/arm64/boot/Image.gz .
+          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
+          zip -r9 ../KernelSU-Next-SUSFS-Apollo-LOS24.zip * -x .git\* README.md \*placeholder
+
+      - name: Upload SUSFS Kernel ZIP
         uses: actions/upload-artifact@v5
         with:
-          name: ksu_module_susfs-4.19-webui
-          path: ksu_module_susfs-4.19-webui.zip
+          name: KernelSU-Next-SUSFS-Apollo-LOS24
+          path: KernelSU-Next-SUSFS-Apollo-LOS24.zip
