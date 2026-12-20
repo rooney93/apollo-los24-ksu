@@ -83,7 +83,7 @@ endmenu
 """
     if "config KSU_SUSFS\n" not in txt:
         idx = txt.rfind("endmenu")
-        assert idx != -1, "endmenu not found in drivers/kernelsu/Kconfig"
+        assert idx != -1
         kc.write_text(txt[:idx] + susfs_kconfig + "\n" + txt[idx:])
         print("Patched: drivers/kernelsu/Kconfig")
 
@@ -205,46 +205,35 @@ bypass_orig_flow:
     print("Patched: fs/namespace.c")
 
 def patch_ksu_bridge():
+    init_p = pathlib.Path("drivers/kernelsu/core/init.c")
+    init_txt = init_p.read_text()
+    if "susfs_init();" not in init_txt:
+        init_txt = "#ifdef CONFIG_KSU_SUSFS\n#include <linux/susfs.h>\n#endif\n" + init_txt
+        target = "\tksu_supercalls_init();"
+        rep = target + "\n#ifdef CONFIG_KSU_SUSFS\n\tsusfs_init();\n#endif"
+        assert target in init_txt
+        init_txt = init_txt.replace(target, rep, 1)
+        init_p.write_text(init_txt)
+        print("Patched: drivers/kernelsu/core/init.c")
+
+    disp_p = pathlib.Path("drivers/kernelsu/supercall/dispatch.c")
+    disp_txt = disp_p.read_text()
+    if "ksu_handle_susfs_ioctl" not in disp_txt:
+        decl = "#ifdef CONFIG_KSU_SUSFS\nextern int ksu_handle_susfs_ioctl(unsigned int cmd, void __user *argp, long *ret);\n#endif\n"
+        disp_txt = disp_txt.replace("long ksu_supercall_handle_ioctl(", decl + "\nlong ksu_supercall_handle_ioctl(", 1)
+        hook = "#ifdef CONFIG_KSU_SUSFS\n\tif (cmd >= 0x55550 && cmd <= 0x60000) {\n\t\tlong sus_ret = 0;\n\t\tif (ksu_handle_susfs_ioctl(cmd, argp, &sus_ret))\n\t\t\treturn sus_ret;\n\t}\n#endif\n"
+        needle = "\tfor (i = 0; ksu_ioctl_handlers[i].handler; i++) {"
+        assert needle in disp_txt
+        disp_txt = disp_txt.replace(needle, hook + needle, 1)
+        disp_p.write_text(disp_txt)
+        print("Patched: drivers/kernelsu/supercall/dispatch.c")
+
     p = pathlib.Path("drivers/kernelsu/extras.c")
     txt = p.read_text()
-    bridge = """
-#ifdef CONFIG_KSU_SUSFS
-#include <linux/cred.h>
-#include <linux/fs.h>
-#include <linux/path.h>
-#include <linux/namei.h>
-#include <linux/susfs.h>
-#include "selinux/selinux.h"
-
-extern int path_umount(struct path *path, int flags);
-
-bool susfs_is_current_ksu_domain(void)
-{
-\treturn is_ksu_domain();
-}
-
-bool susfs_is_current_zygote_domain(void)
-{
-\treturn is_zygote(current_cred());
-}
-
-void ksu_try_umount(const char *mnt, int flags)
-{
-\tstruct path path;
-\tif (kern_path(mnt, 0, &path))
-\t\treturn;
-\tpath_umount(&path, flags);
-}
-
-void susfs_try_umount_all(uid_t uid)
-{
-\tsusfs_try_umount(uid);
-}
-#endif
-"""
+    bridge = pathlib.Path("../susfs_bridge.c").read_text()
     if "susfs_is_current_ksu_domain" not in txt:
-        p.write_text(txt + bridge)
-        print("Patched: drivers/kernelsu/extras.c (added 4 SUSFS bridge functions)")
+        p.write_text(txt + "\n" + bridge)
+        print("Patched: drivers/kernelsu/extras.c")
 
 add_kconfig()
 patch_mount_h()
