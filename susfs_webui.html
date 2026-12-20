@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SUSFS</title>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SUSFS</title>
 <style>
-:root{--bg:#f8f9ff;--surf:#eceef4;--surf2:#e1e3ea;--fg:#191c20;--pri:#0061a4;--onpri:#fff;--pcont:#d1e4ff;--onpcont:#001d36;--scont:#d7e3f7;--onscont:#101c2b;--ok:#c4eed0;--onok:#072711;--err:#ffdad6;--onerr:#410002;--out:#c3c7cf;--tbg:#181a1f;--tfg:#a8dab5}
-@media(prefers-color-scheme:dark){:root{--bg:#111318;--surf:#1d2026;--surf2:#282a30;--fg:#e2e2e9;--pri:#a8c7fa;--onpri:#062e6f;--pcont:#00497d;--onpcont:#d1e4ff;--scont:#3b4858;--onscont:#d7e3f7;--ok:#14532d;--onok:#bbf7d0;--err:#93000a;--onerr:#ffdad6;--out:#43474e;--tbg:#0c0e12;--tfg:#81c995}}
+:root{--bg:#f8f9ff;--surf:#eef1f6;--surf2:#e1e5ea;--fg:#191c20;--pri:#0061a4;--onpri:#fff;--pcont:#d1e4ff;--onpcont:#001d36;--scont:#d7e3f7;--onscont:#101c2b;--ok:#146c2e;--onok:#fff;--err:#ba1a1a;--onerr:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--surf:#1d2024;--surf2:#282a30;--fg:#e2e2e6;--pri:#9ecaff;--onpri:#003258;--pcont:#00497d;--onpcont:#d1e4ff;--scont:#3b4858;--onscont:#d7e3f7;--ok:#7fd88f;--onok:#003915;--err:#ffb4ab;--onerr:#690005}}
 *{box-sizing:border-box}body{font-family:Roboto,system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px}
 .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.title{font-size:22px;font-weight:500}
 select{background:var(--surf2);color:var(--fg);border:none;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:500}
@@ -10,33 +10,25 @@ select{background:var(--surf2);color:var(--fg);border:none;border-radius:99px;pa
 .ico{width:42px;height:42px;border-radius:14px;background:var(--pri);color:var(--onpri);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .card{background:var(--surf);border-radius:22px;padding:16px;margin-bottom:14px}.ct{font-size:14px;font-weight:600;color:var(--pri);margin-bottom:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{border:none;border-radius:99px;padding:12px;font-size:13px;font-weight:500;cursor:pointer}
+button{border:none;border-radius:99px;padding:12px 14px;font-size:13px;font-weight:500;cursor:pointer}
 .tonal{background:var(--scont);color:var(--onscont)}.prim{background:var(--pri);color:var(--onpri);width:100%}.ok{background:var(--ok);color:var(--onok)}.err{background:var(--err);color:var(--onerr)}.full{grid-column:span 2}
-input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--out);border-radius:14px;padding:12px;font-size:14px;margin:12px 0 10px}
+input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--surf2);border-radius:14px;padding:12px;font-size:14px;margin:12px 0 10px}
 .row{display:flex;gap:8px;margin-top:10px}.row input{margin:0}
-pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:12px monospace;white-space:pre-wrap;word-break:break-all;min-height:90px;margin:0}
+pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-size:12px;monospace;white-space:pre-wrap;word-break:break-all;min-height:90px;margin:0}
 </style></head><body>
 <div class="bar"><div class="title">SUSFS</div><select id="ls" onchange="sl(this.value)">
 <option value="hu">Magyar</option>
 <option value="en">English</option>
 <option value="de">Deutsch</option>
-<option value="fr">Français</option>
-<option value="es">Español</option>
-<option value="it">Italiano</option>
-<option value="pt">Português</option>
-<option value="pl">Polski</option>
-<option value="ro">Română</option>
 </select></div>
-<div class="hero"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><div><div id="ht" style="font-size:17px;font-weight:600">Működik • v1.5.5</div><div style="font-size:13px;opacity:.85">Kernel 4.19 • apollo • LineageOS 24</div></div></div>
-
+<div class="hero"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><div id="ht" style="font-size:16px;font-weight:600">Működik</div></div>
 <div class="card"><div id="ts" class="ct">Állapot</div><div class="grid">
-<button id="ba" class="prim full" onclick="au()">Gyors önellenőrzés</button>
+<button id="ba" class="prim full" onclick="cu()">Gyors önellenőrzés</button>
 <button id="bv" class="tonal" onclick="rc('ksu_susfs show version')">Verzió</button>
 <button id="br" class="tonal" onclick="rc('ksu_susfs show variant')">Variáns</button>
 <button id="bf" class="tonal" onclick="rc('ksu_susfs show enabled_features')">Funkciók</button>
 <button id="bu" class="tonal" onclick="rc('uname -r')">Kernel uname</button>
 </div></div>
-
 <div class="card"><div id="ta" class="ct">Elrejtés és spoofing (post-fs-data)</div><div class="grid">
 <button id="bc" class="ok" onclick="cu()">-dirty eltüntetése (+boot)</button>
 <button id="bm" class="ok" onclick="hm()">Mountok elrejtése (+boot)</button>
@@ -47,38 +39,28 @@ pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:
 <button id="bx" class="err" onclick="rs()">Boot szkript törlése</button>
 </div>
 <input id="pi" placeholder="/sdcard/Download vagy egyéb...">
-<button id="bh" class="prim" onclick="ap()">Útvonal elrejtése (+ boot)</button>
+<button id="bh" class="prim" onclick="ap()">Útvonal elrejtése (+boot)</button>
 <div class="row"><input id="pk" placeholder="ro.build.tags"><input id="pv" placeholder="release-keys"></div>
-<button id="bp" class="tonal" style="width:100%;margin-top:8px" onclick="sp()">Egyedi prop beállítása (+ boot)</button>
+<button id="bp" class="tonal" style="width:100%;margin-top:8px" onclick="sp()">Egyedi prop beállítása (+boot)</button>
 </div>
+<div class="card"><div id="to" class="ct">Kimenet</div><pre id="out">Betöltés...</pre></div>
 
-<div class="card"><div id="to" class="ct">Kimenet</div><pre id="out">...</pre></div>
-
-<script>
 <script>
 const L={
-hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','Dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+boot)','Egyedi prop beállítása (+boot)','Kimenet...','Futtatás: ','Beállítva: ','Hiányzó mező!','Hozzáadva: ','Boot szkriptek törölve!'],
-en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove dirty (+boot)','Hide Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop Guard (+boot)','Kernel Log ON','Delete Boot Script','/sdcard/Download or other...','Hide Path (+boot)','Set Custom Prop (+boot)','Output...','Running: ','Set: ','Missing field!','Added: ','Boot scripts deleted!'],
-de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','VBMeta Key Digest Fix (+Boot)','Boot & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','/sdcard/Download oder andere...','Pfad verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe...','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!'],
-fr:['Actif','État','Auto-vérification rapide','Version','Variante','Fonctions','Kernel uname','Masquage & Spoofing (post-fs-data)','Supprimer -dirty (+boot)','Masquer Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protection Boot & Prop (+boot)','Log Kernel ON','Supprimer script boot','/sdcard/Download ou autre...','Masquer chemin (+boot)','Définir Prop perso (+boot)','Sortie...','Exécution : ','Défini : ','Champ manquant !','Ajouté : ','Scripts boot supprimés !'],
-es:['Activo','Estado','Autocomprobación rápida','Versión','Variante','Funciones','Kernel uname','Ocultar y Spoofing (post-fs-data)','Quitar -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protección Boot & Prop (+boot)','Log Kernel ON','Borrar script boot','/sdcard/Download u otro...','Ocultar ruta (+boot)','Fijar Prop pers. (+boot)','Salida...','Ejecutando: ','Fijado: ','¡Campo faltante!','Añadido: ','¡Scripts de arranque borrados!'],
-it:['Attivo','Stato','Autoverifica rapida','Versione','Variante','Funzioni','Kernel uname','Nascondi e Spoofing (post-fs-data)','Rimuovi -dirty (+boot)','Nascondi Mount (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protezione Boot & Prop (+boot)','Log Kernel ON','Elimina script boot','/sdcard/Download o altro...','Nascondi percorso (+boot)','Imposta Prop pers. (+boot)','Output...','Esecuzione: ','Impostato: ','Campo mancante!','Aggiunto: ','Script di avvio eliminati!'],
-pt:['Ativo','Estado','Autoverificação rápida','Versão','Variante','Funções','Kernel uname','Ocultar e Spoofing (post-fs-data)','Remover -dirty (+boot)','Ocultar Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Proteção Boot & Prop (+boot)','Log Kernel ON','Excluir script boot','/sdcard/Download ou outro...','Ocultar caminho (+boot)','Definir Prop pers. (+boot)','Saída...','Executando: ','Definido: ','Campo ausente!','Adicionado: ','Scripts de boot excluídos!'],
-pl:['Działa','Status','Szybki autotest','Wersja','Wariant','Funkcje','Kernel uname','Ukrywanie i Spoofing (post-fs-data)','Usuń -dirty (+boot)','Ukryj Mounty (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Ochrona Boot & Prop (+boot)','Logi kernela WŁ','Usuń skrypt boot','/sdcard/Download lub inne...','Ukryj ścieżkę (+boot)','Ustaw własny Prop (+boot)','Wynik...','Uruchamianie: ','Ustawiono: ','Brakujące pole!','Dodano: ','Skrypty rozruchowe usunięte!'],
-ro:['Activ','Stare','Autoverificare rapidă','Versiune','Variantă','Funcții','Kernel uname','Ascundere și Spoofing (post-fs-data)','Elimină -dirty (+boot)','Ascunde Mount-uri (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Protecție Boot & Prop (+boot)','Jurnal Kernel ON','Șterge script boot','/sdcard/Download sau altul...','Ascunde cale (+boot)','Setează Prop pers. (+boot)','Rezultat...','Se rulează: ','Setat: ','Câmp lipsă!','Adăugat: ','Scripturi boot șterse!']
+hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','Dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+boot)','Egyedi prop beállítása (+boot)','Kimenet','Futtatás: ','Beállítva: ','Hiányzó mező!','Hozzáadva: ','Boot szkriptek törölve!'],
+en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove dirty (+boot)','Hide Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop Guard (+boot)','Kernel Log ON','Delete Boot Script','/sdcard/Download or other...','Hide Path (+boot)','Set Custom Prop (+boot)','Output','Running: ','Set: ','Missing field!','Added: ','Boot scripts deleted!'],
+de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','VBMeta Key Digest Fix (+Boot)','Boot & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','/sdcard/Download oder andere...','Pfad verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!']
 };
 const S='/data/adb/post-fs-data.d/susfs_custom.sh',S2='/data/adb/service.d/susfs_custom.sh';
 let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
 function sl(l){
   cl=L[l]?l:'hu';localStorage.setItem('susfs_lang',cl);const t=L[cl];
-  document.documentElement.dir='ltr';
   document.getElementById('ls').value=cl;
   ['ht','ts','ba','bv','br','bf','bu','ta','bc','bm','bv2','bvk','bpr','bl','bx','bh','bp','to'].forEach((id,i)=>{
-    const idx=i===0?0:(i<17?i:(i===17?18:0));
     const el=document.getElementById(id);
-    if(el)el.textContent=i?t[idx]:t[0]+' • '+dv;
+    if(el)el.textContent=i?t[i]:t[0]+' • '+dv;
   });
-  document.getElementById('pi').placeholder=t[16];
+  document.getElementById('pi').placeholder=t[15];
 }
 let cid=0;
 function ex(c,cb){
@@ -136,9 +118,7 @@ function pr(){
     'resetprop -n ro.build.tags release-keys',
     'ksu_susfs spoof_cmdline_or_bootconfig /proc/cmdline'
   ];
-  const runStr=cmds.join('; ');
-  const saveStr=cmds.map(c=>sv(c)).join(' && ');
-  rc(runStr+'; '+saveStr+' && echo "Boot & Prop Guard applied & saved!"');
+  rc(cmds.join('; ')+'; '+cmds.map(c=>sv(c)).join(' && ')+' && echo "Boot & Prop Guard applied & saved!"');
 }
 function ap(){
   const t=L[cl],p=document.getElementById('pi').value.trim();
@@ -156,12 +136,9 @@ function rs(){
   const t=L[cl];
   rc('rm -f '+S+' '+S2+' && echo "'+t[23]+'"');
 }
-window.addEventListener('error',ev=>{
-  const out=document.getElementById('out');
-  if(out)out.textContent='JS Error: '+ev.message;
-});
 window.onload=()=>{
   sl(cl);
+  document.getElementById('out').textContent='WebUI kész! Nyomj egy gombot...';
   setTimeout(()=>{ex('ksu_susfs show version',(k,o,e)=>{
     if(k===0&&o.trim()){dv=o.trim();sl(cl);}
     cu();
