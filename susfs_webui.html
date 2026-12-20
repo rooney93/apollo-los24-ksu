@@ -98,13 +98,13 @@ function hm(){
 }
 function vb(){
   const c1='resetprop -n ro.boot.vbmeta.digest fe9f1f2b3b89898791bc47829e69745550a957343295d22130048560919c87a9';
-  const c2='resetprop -n ro.boot.vbmeta.public_key_digest unknown';
+  const c2='resetprop -n ro.boot.vbmeta.public_key_digest fe9f1f2bea3038906dc55b32046de0e57784c8ae116fd6a958f3ed86a6d2def0';
   const c3='for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
   rc(c1+'; '+c2+'; '+c3+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && echo "VBMeta, Key Digest & LineageOS overlays fixed & saved!"');
 }
 function vk(){
-  const c1='resetprop -n ro.boot.vbmeta.public_key_digest unknown';
-  rc(c1+'; '+sv(c1)+' && echo "ro.boot.vbmeta.public_key_digest unknown applied & saved!"');
+  const c1='resetprop -n ro.boot.vbmeta.public_key_digest fe9f1f2bea3038906dc55b32046de0e57784c8ae116fd6a958f3ed86a6d2def0';
+  rc(c1+'; '+sv(c1)+' && echo "ro.boot.vbmeta.public_key_digest fe9f1f2bea3038906dc55b32046de0e57784c8ae116fd6a958f3ed86a6d2def0 applied & saved!"');
 }
 function pr(){
   const cmds=[
