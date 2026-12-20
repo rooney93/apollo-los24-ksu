@@ -1,4 +1,4 @@
-name: Inspect dispatch.c and SUSFS IOCTL codes
+name: Show WK fix_dispatch and fix_init
 
 on:
   workflow_dispatch:
@@ -7,19 +7,12 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Print dispatch.c and SUSFS IOCTLs
+      - name: Print fix_dispatch.c.patch and fix_init.c.patch
         run: |
           GH="https://github.com"
-          GL="https://gitlab.com"
-          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
-
-          echo "=== KSUN DISPATCH.C ==="
-          cat ksu_src/kernel/supercall/dispatch.c
-
-          echo "=== SUSFS_DEF.H ==="
-          cat susfs/kernel_patches/include/linux/susfs_def.h
-
-          echo "=== 10_ENABLE_SUSFS_FOR_KSU.PATCH (IOCTL PART) ==="
-          grep -n -C 35 "CMD_SUSFS" susfs/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch | head -n 110
+          git clone --depth=1 "${GH}/WildKernels/kernel_patches.git" wk_patches
+          echo "=== FIX_INIT.C.PATCH ==="
+          cat wk_patches/next/susfs_fix_patches/v2.4.0/fix_init.c.patch
+          echo "=== FIX_DISPATCH.C.PATCH ==="
+          cat wk_patches/next/susfs_fix_patches/v2.4.0/fix_dispatch.c.patch
           exit 1
