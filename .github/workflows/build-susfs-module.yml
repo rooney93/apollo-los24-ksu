@@ -1,4 +1,4 @@
-name: Build SUSFS Companion Module (4.19 + Custom WebUI)
+name: Build SUSFS Companion Module (4.19 + 8-Lang WebUI)
 
 on:
   workflow_dispatch:
@@ -7,107 +7,24 @@ jobs:
   build-module:
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout workflow repo
+        uses: actions/checkout@v5
+
       - name: Install tools
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip
 
-      - name: Clone susfs4ksu (4.19) and add working 4.19 WebUI
+      - name: Clone susfs4ksu (4.19) and package WebUI
         run: |
           GL="https://gitlab.com"
           git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
           mkdir -p susfs/ksu_module_susfs/webroot
-          cat << 'EOF' > susfs/ksu_module_susfs/webroot/index.html
-          <!DOCTYPE html>
-          <html lang="hu">
-          <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>SUSFS 4.19 Vezérlő</title>
-          <style>
-            body{font-family:system-ui,sans-serif;background:#101216;color:#e8eaed;margin:0;padding:16px}
-            .card{background:#1b1f27;border-radius:14px;padding:14px;margin-bottom:14px;border:1px solid #2c323d}
-            h2{margin:0 0 6px;font-size:19px;color:#8ab4f8}
-            .sub{font-size:13px;color:#9aa0a6;margin-bottom:12px}
-            .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-            button{background:#2962ff;color:#fff;border:none;border-radius:10px;padding:11px 12px;font-size:14px;font-weight:600;cursor:pointer}
-            button.sec{background:#2d333f}
-            button.ok{background:#1e8e3e}
-            input{width:100%;box-sizing:border-box;background:#101216;color:#fff;border:1px solid #3c4043;border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
-            pre{background:#0b0d10;color:#81c995;padding:12px;border-radius:10px;font-size:12px;white-space:pre-wrap;word-break:break-all;min-height:48px;margin:0}
-          </style>
-          </head>
-          <body>
-            <div class="card">
-              <h2>SUSFS v1.5.5 (Kernel 4.19)</h2>
-              <div class="sub">Xiaomi Mi 10T (apollo) • LineageOS 24</div>
-              <div class="grid">
-                <button onclick="runCmd('ksu_susfs show version')">Verzió</button>
-                <button onclick="runCmd('ksu_susfs show variant')">Variáns</button>
-                <button onclick="runCmd('ksu_susfs show enabled_features')">Aktív funkciók</button>
-                <button class="sec" onclick="runCmd('uname -r')">Kernel uname</button>
-              </div>
-            </div>
-
-            <div class="card">
-              <h2>Gyors műveletek</h2>
-              <div class="grid">
-                <button class="ok" onclick="cleanUname()">-dirty eltüntetése</button>
-                <button class="sec" onclick="runCmd('ksu_susfs enable_log 1')">Kernel log BE</button>
-              </div>
-              <input id="pathInput" type="text" placeholder="/sdcard/Download vagy egyéb útvonal...">
-              <button style="width:100%" onclick="addPath()">Útvonal elrejtése (sus_path + boot)</button>
-            </div>
-
-            <div class="card">
-              <div class="sub" style="margin-bottom:6px">Kimenet:</div>
-              <pre id="out">Készen áll. Nyomj egy gombra!</pre>
-            </div>
-
-          <script>
-          let cbId = 0;
-          function execRoot(cmd, cb) {
-            const name = 'ksu_cb_' + (++cbId);
-            window[name] = function(code, stdout, stderr) {
-              delete window[name];
-              if (cb) cb(code, stdout || '', stderr || '');
-            };
-            if (window.ksu && typeof ksu.exec === 'function') {
-              ksu.exec(cmd, '{}', name);
-            } else {
-              document.getElementById('out').textContent = 'Hiba: WebUI root API nem érhető el.';
-            }
-          }
-
-          function runCmd(cmd) {
-            document.getElementById('out').textContent = 'Futtatás: ' + cmd + ' ...';
-            execRoot(cmd, (code, out, err) => {
-              document.getElementById('out').textContent = (out + '\n' + err).trim() || ('Kész (kód: ' + code + ')');
-            });
-          }
-
-          function cleanUname() {
-            const cmd = 'ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026" && uname -r';
-            runCmd(cmd);
-          }
-
-          function addPath() {
-            const p = document.getElementById('pathInput').value.trim();
-            if (!p) { document.getElementById('out').textContent = 'Írj be egy érvényes útvonalat!'; return; }
-            const cmd = 'ksu_susfs add_sus_path "' + p + '" && mkdir -p /data/adb/service.d && echo \'ksu_susfs add_sus_path "' + p + '"\' >> /data/adb/service.d/susfs_custom.sh && chmod 755 /data/adb/service.d/susfs_custom.sh && echo "Elrejtve és elmentve: ' + p + '"';
-            runCmd(cmd);
-          }
-
-          window.addEventListener('load', () => setTimeout(() => runCmd('echo "SUSFS: $(ksu_susfs show version) ($(ksu_susfs show variant))\\nKernel: $(uname -r)"'), 300));
-          </script>
-          </body>
-          </html>
-          EOF
-
+          cp susfs_webui.html susfs/ksu_module_susfs/webroot/index.html
           cd susfs/ksu_module_susfs
           zip -r9 ../../ksu_module_susfs-4.19-webui.zip *
 
-      - name: Upload Custom SUSFS WebUI Module
+      - name: Upload 8-Language SUSFS WebUI Module
         uses: actions/upload-artifact@v5
         with:
           name: ksu_module_susfs-4.19-webui
