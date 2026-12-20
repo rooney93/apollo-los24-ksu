@@ -22,7 +22,7 @@ jobs:
           git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" AnyKernel3
 
-      - name: Integrate KernelSU Next (Universal LOS 24 + Manual Hook Fallback Fix) & Apply Hooks
+      - name: Integrate KernelSU Next (Universal LOS 24 + ksu_recheck_ksud Fix) & Apply Hooks
         run: |
           cd kernel
           TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
@@ -103,7 +103,7 @@ jobs:
           assert c4 > 0 and c5 > 0, "Nem sikerult patchelni a supercall.c-t!"
           sup.write_text(sup_txt)
 
-          # 4. sucompat.c: is_manager() engedelyezese + /system/bin/sh fallback a manual hookban, ha meg nincs /data/adb/ksud!
+          # 4. sucompat.c: is_manager() engedelyezese + ksu_ksud_present / ksu_recheck_ksud() hasznalata!
           suc = pathlib.Path("drivers/kernelsu/feature/sucompat.c")
           suc_txt = suc.read_text()
           if '#include "manager/manager_identity.h"' not in suc_txt:
@@ -118,22 +118,19 @@ jobs:
           old_memcpy = 'memcpy((void *)filename->name, ksud_path, sizeof(ksud_path));'
           new_memcpy = '''{
           \t\tstatic const char sh_path[] = SH_PATH;
-          \t\tstruct file *f = ksu_filp_open_compat(KSUD_PATH, O_RDONLY, 0);
-          \t\tif (IS_ERR(f)) {
-          \t\t\tpr_info("ksud not found yet, falling back to /system/bin/sh\\n");
-          \t\t\tmemcpy((void *)filename->name, sh_path, sizeof(sh_path));
-          \t\t} else {
-          \t\t\tfilp_close(f, NULL);
+          \t\tif (READ_ONCE(ksu_ksud_present)) {
           \t\t\tmemcpy((void *)filename->name, ksud_path, sizeof(ksud_path));
+          \t\t} else {
+          \t\t\tmemcpy((void *)filename->name, sh_path, sizeof(sh_path));
+          \t\t\tksu_recheck_ksud();
           \t\t}
           \t}'''
           assert old_memcpy in suc_txt, "Nem talalhato a memcpy(ksud_path) sor a sucompat.c-ben!"
           suc_txt = suc_txt.replace(old_memcpy, new_memcpy, 1)
           suc.write_text(suc_txt)
-          print(f"Successfully patched sucompat.c ({c6}x) + added /system/bin/sh fallback for manual hook!")
+          print(f"Successfully patched sucompat.c ({c6}x) + wired ksu_ksud_present & ksu_recheck_ksud()!")
           EOF
 
-          grep -n -C 6 "ksud not found yet" drivers/kernelsu/feature/sucompat.c
           python3 ../apply_hooks.py
 
       - name: Configure and Compile Kernel
