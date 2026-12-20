@@ -1,4 +1,4 @@
-name: Dry-Run KSUN v2.4.0 SUSFS Patches
+name: Show alloc_vfsmnt in fs/namespace.c
 
 on:
   workflow_dispatch:
@@ -7,40 +7,9 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Test v2.4.0 fix patches and inspect 3 kernel rejects
+      - name: Print vfs_kern_mount and clone_mnt in fs/namespace.c
         run: |
           GH="https://github.com"
-          GL="https://gitlab.com"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
-          git clone -b legacy "${GH}/KernelSU-Next/KernelSU-Next.git" ksu_src
-          git clone --depth=1 "${GH}/WildKernels/kernel_patches.git" wk_patches
-          git clone -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
-
-          cd kernel
-          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
-          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
-
-          echo "=== APPLYING WK v2.4.0 FIX PATCHES TO KernelSU-Next ==="
-          cd KernelSU-Next
-          for p in ../../wk_patches/next/susfs_fix_patches/v2.4.0/fix_*.patch; do
-            case "$(basename "$p")" in
-              fix_50_add_susfs*) continue ;;
-            esac
-            echo "--- Testing $(basename "$p") ---"
-            patch -p1 --dry-run < "$p" || true
-          done
-          cd ..
-
-          echo "=== CHECKING 3 KERNEL FILES FOR 4.19 SUSFS ==="
-          cp -r ../susfs/kernel_patches/fs/* fs/
-          cp -r ../susfs/kernel_patches/include/* include/
-          patch -p1 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
-          for rej in fs/namespace.c.rej fs/proc/task_mmu.c.rej include/linux/mount.h.rej; do
-            if [ -f "$rej" ]; then
-              echo "=== REJECT: $rej ==="
-              cat "$rej"
-            fi
-          done
+          grep -n -C 12 "alloc_vfsmnt" kernel/fs/namespace.c | head -n 90
           exit 1
-
-
