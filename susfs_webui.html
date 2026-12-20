@@ -11,14 +11,15 @@ select{background:var(--surf2);color:var(--fg);border:none;border-radius:99px;pa
 .card{background:var(--surf);border-radius:22px;padding:16px;margin-bottom:14px}.ct{font-size:14px;font-weight:600;color:var(--pri);margin-bottom:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{border:none;border-radius:99px;padding:12px;font-size:13px;font-weight:500;cursor:pointer}
-.tonal{background:var(--scont);color:var(--onscont)}.prim{background:var(--pri);color:var(--onpri);width:100%}.ok{background:var(--ok);color:var(--onok)}.err{background:var(--err);color:var(--onerr)}
+.tonal{background:var(--scont);color:var(--onscont)}.prim{background:var(--pri);color:var(--onpri);width:100%}.ok{background:var(--ok);color:var(--onok)}.err{background:var(--err);color:var(--onerr)}.full{grid-column:span 2}
 input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--out);border-radius:14px;padding:12px;font-size:14px;margin:12px 0 10px}
-pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:12px monospace;white-space:pre-wrap;word-break:break-all;min-height:60px;margin:0}
+pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:12px monospace;white-space:pre-wrap;word-break:break-all;min-height:80px;margin:0}
 </style></head><body>
 <div class="bar"><div class="title">SUSFS</div><select id="ls" onchange="sl(this.value)"><option value="hu">Magyar</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="sr">Srpski</option><option value="ru">Русский</option><option value="zh">简体中文</option></select></div>
 <div class="hero"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><div><div id="ht" style="font-size:17px;font-weight:600">Működik • v1.5.5</div><div style="font-size:13px;opacity:.85">Kernel 4.19 • apollo • LineageOS 24</div></div></div>
 
 <div class="card"><div id="ts" class="ct">Állapot</div><div class="grid">
+<button id="ba" class="prim full" onclick="au()">Gyors önellenőrzés</button>
 <button id="bv" class="tonal" onclick="rc('ksu_susfs show version')">Verzió</button>
 <button id="br" class="tonal" onclick="rc('ksu_susfs show variant')">Variáns</button>
 <button id="bf" class="tonal" onclick="rc('ksu_susfs show enabled_features')">Funkciók</button>
@@ -36,30 +37,33 @@ pre{background:var(--tbg);color:var(--tfg);padding:14px;border-radius:16px;font:
 
 <script>
 const L={
-hu:['Működik','Állapot','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+ boot)','Kimenet','Futtatás: ','Kész: ','Írj be útvonalat!','Elrejtve: ','Boot szkript törölve!'],
-en:['Working','Status','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts (+boot)','Enable Log','Reset Boot Script','/sdcard/Download or custom...','Hide Path (+ boot)','Output','Running: ','Done: ','Enter a path!','Hidden: ','Boot script deleted!'],
-de:['Aktiv','Status','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','Log EIN','Boot-Skript löschen','/sdcard/Download oder Pfad...','Pfad verstecken (+ Boot)','Ausgabe','Läuft: ','Fertig: ','Pfad eingeben!','Versteckt: ','Boot-Skript gelöscht!'],
-fr:['Actif','État','Version','Variante','Fonctions','Kernel uname','Masquage & Spoofing (post-fs-data)','Supprimer -dirty (+boot)','Masquer Mounts (+boot)','Log ON','Effacer script boot','/sdcard/Download ou chemin...','Masquer chemin (+ boot)','Sortie','Exécution : ','Terminé : ','Entrez un chemin !','Masqué : ','Script boot supprimé !'],
-es:['Activo','Estado','Versión','Variante','Funciones','Kernel uname','Ocultar y Spoofing (post-fs-data)','Quitar -dirty (+boot)','Ocultar Mounts (+boot)','Log ON','Borrar script boot','/sdcard/Download u otra...','Ocultar ruta (+ boot)','Salida','Ejecutando: ','Listo: ','¡Introduce ruta!','Oculto: ','¡Script boot borrado!'],
-sr:['Radi','Status','Verzija','Varijanta','Funkcije','Kernel uname','Sakrivanje i spoofing (post-fs-data)','Ukloni -dirty (+boot)','Sakrij Mount-ove (+boot)','Log UKLJ.','Obriši boot skriptu','/sdcard/Download ili putanja...','Sakrij putanju (+ boot)','Izlaz','Pokretanje: ','Završeno: ','Unesi putanju!','Sakriveno: ','Boot skripta obrisana!'],
-ru:['Работает','Статус','Версия','Вариант','Функции','Kernel uname','Скрытие и спуфинг (post-fs-data)','Убрать -dirty (+авто)','Скрыть Mount (+авто)','Лог ВКЛ','Сброс автозагрузки','/sdcard/Download или путь...','Скрыть путь (+ авто)','Вывод','Выполнение: ','Готово: ','Введите путь!','Скрыто: ','Скрипт автозагрузки удален!'],
-zh:['运行中','状态','版本','变体','功能','内核 uname','隐藏与伪装 (post-fs-data)','移除 -dirty (+自启)','隐藏挂载 (+自启)','开启日志','重置自启脚本','/sdcard/Download 或自定义路径...','隐藏路径 (+ 开机自启)','输出','运行中：','完成：','请输入路径！','已隐藏：','自启脚本已删除！']
+hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','Kernel log BE','Boot szkript törlése','/sdcard/Download vagy egyéb...','Útvonal elrejtése (+ boot)','Kimenet','Futtatás: ','Kész: ','Írj be útvonalat!','Elrejtve: ','Boot szkript törölve!'],
+en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts (+boot)','Enable Log','Reset Boot Script','/sdcard/Download or custom...','Hide Path (+ boot)','Output','Running: ','Done: ','Enter a path!','Hidden: ','Boot script deleted!'],
+de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','Log EIN','Boot-Skript löschen','/sdcard/Download oder Pfad...','Pfad verstecken (+ Boot)','Ausgabe','Läuft: ','Fertig: ','Pfad eingeben!','Versteckt: ','Boot-Skript gelöscht!'],
+fr:['Actif','État','Auto-vérification rapide','Version','Variante','Fonctions','Kernel uname','Masquage & Spoofing (post-fs-data)','Supprimer -dirty (+boot)','Masquer Mounts (+boot)','Log ON','Effacer script boot','/sdcard/Download ou chemin...','Masquer chemin (+ boot)','Sortie','Exécution : ','Terminé : ','Entrez un chemin !','Masqué : ','Script boot supprimé !'],
+es:['Activo','Estado','Autocomprobación rápida','Versión','Variante','Funciones','Kernel uname','Ocultar y Spoofing (post-fs-data)','Quitar -dirty (+boot)','Ocultar Mounts (+boot)','Log ON','Borrar script boot','/sdcard/Download u otra...','Ocultar ruta (+ boot)','Salida','Ejecutando: ','Listo: ','¡Introduce ruta!','Oculto: ','¡Script boot borrado!'],
+sr:['Radi','Status','Brza samoprovera','Verzija','Varijanta','Funkcije','Kernel uname','Sakrivanje i spoofing (post-fs-data)','Ukloni -dirty (+boot)','Sakrij Mount-ove (+boot)','Log UKLJ.','Obriši boot skriptu','/sdcard/Download ili putanja...','Sakrij putanju (+ boot)','Izlaz','Pokretanje: ','Završeno: ','Unesi putanju!','Sakriveno: ','Boot skripta obrisana!'],
+ru:['Работает','Статус','Быстрая самопроверка','Версия','Вариант','Функции','Kernel uname','Скрытие и спуфинг (post-fs-data)','Убрать -dirty (+авто)','Скрыть Mount (+авто)','Лог ВКЛ','Сброс автозагрузки','/sdcard/Download или путь...','Скрыть путь (+ авто)','Вывод','Выполнение: ','Готово: ','Введите путь!','Скрыто: ','Скрипт автозагрузки удален!'],
+zh:['运行中','状态','快速自检','版本','变体','功能','内核 uname','隐藏与伪装 (post-fs-data)','移除 -dirty (+自启)','隐藏挂载 (+自启)','开启日志','重置自启脚本','/sdcard/Download 或自定义路径...','隐藏路径 (+ 开机自启)','输出','运行中：','完成：','请输入路径！','已隐藏：','自启脚本已删除！']
 };
 const S='/data/adb/post-fs-data.d/susfs_custom.sh';
 let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
 function sl(l){
   cl=L[l]?l:'hu';localStorage.setItem('susfs_lang',cl);const t=L[cl];
   document.getElementById('ls').value=cl;
-  ['ht','ts','bv','br','bf','bu','ta','bc','bm','bl','bx','bh','to'].forEach((id,i)=>{
-    const idx=i===0?0:(i<11?i:(i===11?12:13));
+  ['ht','ts','ba','bv','br','bf','bu','ta','bc','bm','bl','bx','bh','to'].forEach((id,i)=>{
+    const idx=i===0?0:(i<12?i:(i===12?13:14));
     document.getElementById(id).textContent=i?t[idx]:t[0]+' • '+dv;
   });
-  document.getElementById('pi').placeholder=t[11];
+  document.getElementById('pi').placeholder=t[12];
 }
 let cid=0;
 function ex(c,cb){const n='kcb_'+(++cid);window[n]=(k,o,e)=>{delete window[n];cb&&cb(k,o||'',e||'')};window.ksu&&ksu.exec?ksu.exec(c,'{}',n):document.getElementById('out').textContent='No WebUI API'}
-function rc(c){const t=L[cl];document.getElementById('out').textContent=t[14]+c;ex(c,(k,o,e)=>document.getElementById('out').textContent=(o+'\n'+e).trim()||(t[15]+k))}
+function rc(c){const t=L[cl];document.getElementById('out').textContent=t[15]+c;ex(c,(k,o,e)=>document.getElementById('out').textContent=(o+'\n'+e).trim()||(t[16]+k))}
 function sv(cmd){return `mkdir -p /data/adb/post-fs-data.d && touch ${S} && chmod 755 ${S} && grep -qxF '${cmd}' ${S} || echo '${cmd}' >> ${S}`}
+function au(){
+  rc(`echo "=== SUSFS ==="; echo "Ver: $(ksu_susfs show version) ($(ksu_susfs show variant))"; echo "=== UNAME ==="; uname -r; echo "=== BOOT SCRIPT ==="; [ -f ${S} ] && cat ${S} || echo "(üres / empty)"; echo "=== FEATURES ==="; ksu_susfs show enabled_features`);
+}
 function cu(){
   const cmd='ksu_susfs set_uname 4.19.325-cip137-st21-perf-ge581642becc4 "#1 SMP PREEMPT Sun Dec 20 13:54:33 UTC 2026"';
   rc(`${cmd} && ${sv(cmd)} && uname -r`);
@@ -73,10 +77,10 @@ function hm(){
 }
 function ap(){
   const t=L[cl],p=document.getElementById('pi').value.trim();
-  if(!p){document.getElementById('out').textContent=t[16];return}
+  if(!p){document.getElementById('out').textContent=t[17];return}
   const cmd=`ksu_susfs add_sus_path "${p}"`;
-  rc(`${cmd} && ${sv(cmd)} && echo "${t[17]}${p}"`);
+  rc(`${cmd} && ${sv(cmd)} && echo "${t[18]}${p}"`);
 }
-function rs(){const t=L[cl];rc(`rm -f ${S} /data/adb/service.d/susfs_custom.sh && echo "${t[18]}"`)}
-window.onload=()=>{sl(cl);setTimeout(()=>ex('ksu_susfs show version',(k,o)=>{if(o.trim()){dv=o.trim();sl(cl)}rc('echo "SUSFS: $(ksu_susfs show version) ($(ksu_susfs show variant))\\nKernel: $(uname -r)"')}),250)};
+function rs(){const t=L[cl];rc(`rm -f ${S} /data/adb/service.d/susfs_custom.sh && echo "${t[19]}"`)}
+window.onload=()=>{sl(cl);setTimeout(()=>ex('ksu_susfs show version',(k,o)=>{if(o.trim()){dv=o.trim();sl(cl)}au()}),250)};
 </script></body></html>
