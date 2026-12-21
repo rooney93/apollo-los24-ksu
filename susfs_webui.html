@@ -108,49 +108,20 @@ function hm(){
   rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+c5+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "Mounts, addon.d & KSU loops hidden & saved!"');
 }
 function vb(){
-  const c1='D=$(getprop ro.boot.vbmeta.digest); [ -n "$D" ] && resetprop -n ro.boot.vbmeta.digest "$D"';
-  const c2='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
-  const c3='for p in $(getprop | grep -oE "\[ro\.(lineage|modversion)[^]]*\]" | tr -d "[]"); do resetprop --delete "$p"; done';
+  const c1='D=$(getprop ro.boot.vbmeta.digest); [ -n "$D" ] && [ "$D" != "unknown" ] && resetprop -n ro.boot.vbmeta.digest "$D"';
+  const c2='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && [ "$K" != "unknown" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
+  const c3='for p in $(getprop | cut -d"]" -f1 | tr -d "[" | grep -E "^ro\.(lineage|modversion)"); do resetprop --delete "$p" >/dev/null 2>&1; done';
   const c4='for f in /product/overlay/*[Ll]ineage* /system/addon.d /system/etc/init/lineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
-  const c5='mkdir -p /data/adb/susfs_clean; for f in /vendor/etc/selinux/vendor_sepolicy.cil /vendor/etc/selinux/vendor_file_contexts /system/etc/vintf/compatibility_matrix.device.xml; do if [ -f "$f" ] && grep -qi "lineage" "$f"; then b="/data/adb/susfs_clean/$(basename "$f")"; grep -vi "lineage" "$f" > "$b" && chmod 644 "$b" && chcon --reference="$f" "$b" 2>/dev/null && mount --bind "$b" "$f" && ksu_susfs add_sus_mount "$f"; fi; done';
-  rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+c5+'; '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "VBMeta, LineageOS props, overlays & SEPolicy/VINTF cleaned & saved!"');
+  const c5='mkdir -p /data/adb/susfs_clean; for f in /vendor/etc/selinux/vendor_sepolicy.cil /vendor/etc/selinux/vendor_file_contexts /system_ext/etc/selinux/system_ext_sepolicy.cil /system/etc/vintf/compatibility_matrix.device.xml; do if [ -f "$f" ] && grep -qi "lineage" "$f"; then b="/data/adb/susfs_clean/$(basename "$f")"; grep -vi "lineage" "$f" > "$b" && chmod 644 "$b" && chcon --reference="$f" "$b" 2>/dev/null && mount --bind "$b" "$f" && ksu_susfs add_sus_mount "$f"; fi; done';
+  rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+c5+'; '+sv(c2)+' && '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "VBMeta, LineageOS props, overlays & SEPolicy/VINTF cleaned & saved!"');
 }
 function vk(){
-  const c1='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
-  rc(c1+' && echo "VBMeta Key Digest verified!"');
+  const c1='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && [ "$K" != "unknown" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
+  rc(c1+'; '+sv(c1)+' && echo "VBMeta Key Digest verified & saved!"');
 }
 function pr(){
-  const cmds=[
-    'resetprop -n ro.boot.verifiedbootstate green',
-    'resetprop -n ro.boot.flash.locked 1',
-    'resetprop -n ro.boot.vbmeta.device_state locked',
-    'resetprop -n ro.secureboot.lockstate locked',
-    'resetprop -n ro.boot.veritymode enforcing',
-    'resetprop -n ro.boot.vbmeta.avb_version 1.2',
-    'resetprop -n ro.boot.vbmeta.hash_alg sha256',
-    'resetprop -n ro.boot.vbmeta.invalidate_on_error yes',
-    'resetprop -n ro.boot.selinux enforcing',
-    'resetprop -n ro.boot.warranty_bit 0',
-    'resetprop -n ro.warranty_bit 0',
-    'resetprop -n ro.debuggable 0',
-    'resetprop -n ro.force.debuggable 0',
-    'resetprop -n ro.secure 1',
-    'resetprop -n ro.adb.secure 1',
-    'resetprop -n ro.crypto.state encrypted',
-    'resetprop -n ro.build.type user',
-    'resetprop -n ro.build.tags release-keys',
-    'resetprop -n ro.oem_unlock_supported 0',
-    'resetprop -n sys.oem_unlock_allowed 0',
-    'resetprop -n ro.hardware.virtual_device 0',
-    'resetprop -n persist.sys.developer_options 0',
-    'resetprop -n persist.sys.dev_mode 0',
-    'resetprop -n persist.sys.debuggable 0',
-    '[ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown',
-    '[ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown',
-    'resetprop --delete ro.build.selinux',
-    'sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline'
-  ];
-  rc(cmds.join('; ')+'; '+cmds.map(c=>sv(c)).join(' && ')+' && echo "Full Boot, Xiaomi, SELinux & Prop Guard applied & saved!"');
+  const script='resetprop -n ro.boot.verifiedbootstate green; resetprop -n ro.boot.flash.locked 1; resetprop -n ro.boot.vbmeta.device_state locked; resetprop -n ro.secureboot.lockstate locked; resetprop -n ro.boot.veritymode enforcing; resetprop -n ro.boot.vbmeta.avb_version 1.2; resetprop -n ro.boot.vbmeta.hash_alg sha256; resetprop -n ro.boot.vbmeta.invalidate_on_error yes; resetprop -n ro.boot.selinux enforcing; resetprop -n ro.boot.warranty_bit 0; resetprop -n ro.warranty_bit 0; resetprop -n ro.debuggable 0; resetprop -n ro.force.debuggable 0; resetprop -n ro.secure 1; resetprop -n ro.adb.secure 1; resetprop -n ro.crypto.state encrypted; resetprop -n ro.build.type user; resetprop -n ro.build.tags release-keys; resetprop -n ro.oem_unlock_supported 0; resetprop -n sys.oem_unlock_allowed 0; resetprop -n ro.hardware.virtual_device 0; resetprop -n persist.sys.developer_options 0; resetprop -n persist.sys.dev_mode 0; resetprop -n persist.sys.debuggable 0; [ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown; [ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown; resetprop --delete ro.build.selinux >/dev/null 2>&1; sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline';
+  rc(script+'; '+sv(script)+' && echo "Full Boot, Xiaomi, SELinux & Prop Guard applied & saved!"');
 }
 function amAll(){
   const scan='for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; done';
