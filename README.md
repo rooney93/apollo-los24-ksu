@@ -16,7 +16,7 @@ Custom `4.19` Linux kernel with **KernelSU Next** and **SUSFS v1.5.5** integrate
 ## ⬇️ Downloads
 All pre-built kernel packages, the KernelSU Next Manager APK, and the SUSFS WebUI companion module are available on the **[GitHub Releases](https://github.com/rooney93/apollo-los24-ksu/releases)** page:
 
-* **`apollo-los24-ksu-next-susfs.zip`** *(Recommended)* — KernelSU Next + SUSFS v1.5.5 integrated kernel for full root hiding & banking app compatibility (Revolut, etc.).
+* **`apollo-los24-ksu-next-susfs.zip`** *(Recommended)* — KernelSU Next + SUSFS v1.5.5 integrated kernel for full root hiding & banking app compatibility.
 * **`apollo-los24-ksu-next-only.zip`** — Clean KernelSU Next kernel without SUSFS patches for users who only need standard root access.
 * **`ksu_module_susfs-4.19-webui.zip`** — Custom SUSFS companion module with a 19-language WebUI and automated boot persistence (`post-fs-data.d` & `service.d`).
 * **`KernelSU_Next_v3.4.2_33355-release.apk`** — Matching KernelSU Next Manager app.
