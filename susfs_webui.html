@@ -31,10 +31,10 @@ pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-si
 </div></div>
 <div class="card"><div id="ta" class="ct">Elrejtés és spoofing (post-fs-data)</div><div class="grid">
 <button id="bc" class="ok" onclick="cu()">-dirty eltüntetése (+boot)</button>
-<button id="bm" class="ok" onclick="hm()">Mountok elrejtése (+boot)</button>
+<button id="bm" class="ok" onclick="hm()">Mount & Loop elrejtése (+boot)</button>
 <button id="bv2" class="ok full" onclick="vb()">VBMeta & LineageOS Fix (+boot)</button>
 <button id="bvk" class="ok full" onclick="vk()">VBMeta Key Digest Fix (+boot)</button>
-<button id="bpr" class="ok full" onclick="pr()">Boot & Prop védelem (+boot)</button>
+<button id="bpr" class="ok full" onclick="pr()">Boot, Xiaomi & Prop védelem (+boot)</button>
 <button id="bl" class="tonal" onclick="rc('ksu_susfs enable_log 1')">Kernel log BE</button>
 <button id="bx" class="err" onclick="rs()">Boot szkript törlése</button>
 </div>
@@ -51,9 +51,9 @@ pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-si
 <div class="card"><div id="to" class="ct">Kimenet</div><pre id="out">Betöltés...</pre></div>
 <script>
 const L={
-hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mountok elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','Összes modul-mount auto-elrejtése (+boot)','Globális modul-mountok listázása','/vendor/etc/audio_effects.xml vagy egyéb...','Útvonal elrejtése (+boot)','Mount elrejtése (+boot)','Egyedi prop beállítása (+boot)','Kimenet','Futtatás: ','Beállítva: ','Hiányzó mező!','Hozzáadva: ','Boot szkriptek törölve!'],
-en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot & Prop Guard (+boot)','Kernel Log ON','Delete Boot Script','Auto-Hide All Module Mounts (+boot)','List Global Module Mounts','/vendor/etc/audio_effects.xml or other...','Hide Path (+boot)','Hide Mount (+boot)','Set Custom Prop (+boot)','Output','Running: ','Set: ','Missing field!','Added: ','Boot scripts deleted!'],
-de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','VBMeta Key Digest Fix (+Boot)','Boot & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','Alle Modul-Mounts auto-verstecken (+Boot)','Globale Modul-Mounts auflisten','/vendor/etc/audio_effects.xml oder andere...','Pfad verstecken (+Boot)','Mount verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!']
+hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mount & Loop elrejtése (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot, Xiaomi & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','Összes modul-mount auto-elrejtése (+boot)','Globális modul-mountok listázása','/vendor/etc/audio_effects.xml vagy egyéb...','Útvonal elrejtése (+boot)','Mount elrejtése (+boot)','Egyedi prop beállítása (+boot)','Kimenet','Futtatás: ','Beállítva: ','Hiányzó mező!','Hozzáadva: ','Boot szkriptek törölve!'],
+en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts & Loops (+boot)','VBMeta & LineageOS Fix (+boot)','VBMeta Key Digest Fix (+boot)','Boot, Xiaomi & Prop Guard (+boot)','Kernel Log ON','Delete Boot Script','Auto-Hide All Module Mounts (+boot)','List Global Module Mounts','/vendor/etc/audio_effects.xml or other...','Hide Path (+boot)','Hide Mount (+boot)','Set Custom Prop (+boot)','Output','Running: ','Set: ','Missing field!','Added: ','Boot scripts deleted!'],
+de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts & Loops verstecken (+Boot)','VBMeta & LineageOS Fix (+Boot)','VBMeta Key Digest Fix (+Boot)','Boot, Xiaomi & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','Alle Modul-Mounts auto-verstecken (+Boot)','Globale Modul-Mounts auflisten','/vendor/etc/audio_effects.xml oder andere...','Pfad verstecken (+Boot)','Mount verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!']
 };
 const S='/data/adb/post-fs-data.d/susfs_custom.sh',S2='/data/adb/service.d/susfs_custom.sh';
 let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
@@ -103,13 +103,17 @@ function hm(){
   const c1='ksu_susfs add_sus_mount /data/adb';
   const c2='ksu_susfs add_sus_mount /debug_ramdisk';
   const c3='ksu_susfs add_sus_mount /system/addon.d';
-  rc(c1+'; '+c2+'; '+c3+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && echo "Mounts hidden & saved!"');
+  const c4='ksu_susfs add_sus_path /system/addon.d';
+  const c5='for d in /proc/fs/jbd2/loop* /proc/fs/ext4/loop*; do [ -e "$d" ] && ksu_susfs add_sus_path "$d"; done';
+  rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+c5+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "Mounts, addon.d & KSU loops hidden & saved!"');
 }
 function vb(){
   const c1='D=$(getprop ro.boot.vbmeta.digest); [ -n "$D" ] && resetprop -n ro.boot.vbmeta.digest "$D"';
   const c2='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
-  const c3='for f in /product/overlay/*[Ll]ineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
-  rc(c1+'; '+c2+'; '+c3+'; '+sv(c3)+' && echo "VBMeta & LineageOS overlays fixed & saved!"');
+  const c3='for p in $(getprop | grep -oE "\[ro\.(lineage|modversion)[^]]*\]" | tr -d "[]"); do resetprop --delete "$p"; done';
+  const c4='for f in /product/overlay/*[Ll]ineage* /system/addon.d /system/etc/init/lineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
+  const c5='mkdir -p /data/adb/susfs_clean; for f in /vendor/etc/selinux/vendor_sepolicy.cil /vendor/etc/selinux/vendor_file_contexts /system/etc/vintf/compatibility_matrix.device.xml; do if [ -f "$f" ] && grep -qi "lineage" "$f"; then b="/data/adb/susfs_clean/$(basename "$f")"; grep -vi "lineage" "$f" > "$b" && chmod 644 "$b" && chcon --reference="$f" "$b" 2>/dev/null && mount --bind "$b" "$f" && ksu_susfs add_sus_mount "$f"; fi; done';
+  rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+c5+'; '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "VBMeta, LineageOS props, overlays & SEPolicy/VINTF cleaned & saved!"');
 }
 function vk(){
   const c1='K=$(getprop ro.boot.vbmeta.public_key_digest); [ -n "$K" ] && resetprop -n ro.boot.vbmeta.public_key_digest "$K"';
@@ -120,13 +124,33 @@ function pr(){
     'resetprop -n ro.boot.verifiedbootstate green',
     'resetprop -n ro.boot.flash.locked 1',
     'resetprop -n ro.boot.vbmeta.device_state locked',
+    'resetprop -n ro.secureboot.lockstate locked',
+    'resetprop -n ro.boot.veritymode enforcing',
+    'resetprop -n ro.boot.vbmeta.avb_version 1.2',
+    'resetprop -n ro.boot.vbmeta.hash_alg sha256',
+    'resetprop -n ro.boot.vbmeta.invalidate_on_error yes',
+    'resetprop -n ro.boot.selinux enforcing',
+    'resetprop -n ro.boot.warranty_bit 0',
+    'resetprop -n ro.warranty_bit 0',
     'resetprop -n ro.debuggable 0',
+    'resetprop -n ro.force.debuggable 0',
     'resetprop -n ro.secure 1',
+    'resetprop -n ro.adb.secure 1',
+    'resetprop -n ro.crypto.state encrypted',
     'resetprop -n ro.build.type user',
     'resetprop -n ro.build.tags release-keys',
-    'sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline'
+    'resetprop -n ro.oem_unlock_supported 0',
+    'resetprop -n sys.oem_unlock_allowed 0',
+    'resetprop -n ro.hardware.virtual_device 0',
+    'resetprop -n persist.sys.developer_options 0',
+    'resetprop -n persist.sys.dev_mode 0',
+    'resetprop -n persist.sys.debuggable 0',
+    '[ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown',
+    '[ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown',
+    'resetprop --delete ro.build.selinux',
+    'sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline'
   ];
-  rc(cmds.join('; ')+'; '+cmds.map(c=>sv(c)).join(' && ')+' && echo "Boot & Prop Guard applied & saved!"');
+  rc(cmds.join('; ')+'; '+cmds.map(c=>sv(c)).join(' && ')+' && echo "Full Boot, Xiaomi, SELinux & Prop Guard applied & saved!"');
 }
 function amAll(){
   const scan='for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; done';
@@ -157,7 +181,7 @@ function sp(){
 }
 function rs(){
   const t=L[cl];
-  rc('rm -f '+S+' '+S2+' && echo "'+t[26]+'"');
+  rc('rm -rf '+S+' '+S2+' /data/adb/susfs_clean && echo "'+t[26]+'"');
 }
 window.onload=()=>{
   sl(cl);
