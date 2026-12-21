@@ -1,162 +1,276 @@
 <!DOCTYPE html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SUSFS</title>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SUSFS WebUI</title>
 <style>
-:root{--bg:#f8f9ff;--surf:#eef1f6;--surf2:#e1e5ea;--fg:#191c20;--pri:#0061a4;--onpri:#fff;--pcont:#d1e4ff;--onpcont:#001d36;--scont:#d7e3f7;--onscont:#101c2b;--ok:#146c2e;--onok:#fff;--err:#ba1a1a;--onerr:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#111318;--surf:#1d2024;--surf2:#282a30;--fg:#e2e2e6;--pri:#9ecaff;--onpri:#003258;--pcont:#00497d;--onpcont:#d1e4ff;--scont:#3b4858;--onscont:#d7e3f7;--ok:#7fd88f;--onok:#003915;--err:#ffb4ab;--onerr:#690005}}
-*{box-sizing:border-box}body{font-family:Roboto,system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px}
-.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.title{font-size:22px;font-weight:500}
-select{background:var(--surf2);color:var(--fg);border:none;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:500}
-.hero{background:var(--pcont);color:var(--onpcont);border-radius:24px;padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;gap:14px}
-.ico{width:42px;height:42px;border-radius:14px;background:var(--pri);color:var(--onpri);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.card{background:var(--surf);border-radius:22px;padding:16px;margin-bottom:14px}.ct{font-size:14px;font-weight:600;color:var(--pri);margin-bottom:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{border:none;border-radius:99px;padding:12px 14px;font-size:13px;font-weight:500;cursor:pointer}
-.tonal{background:var(--scont);color:var(--onscont)}.prim{background:var(--pri);color:var(--onpri);width:100%}.ok{background:var(--ok);color:var(--onok)}.err{background:var(--err);color:var(--onerr)}.full{grid-column:span 2}
-input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--surf2);border-radius:14px;padding:12px;font-size:14px;margin:12px 0 10px}
-.row{display:flex;gap:8px;margin-top:10px}.row input{margin:0}
-pre{background:var(--bg);color:var(--fg);padding:14px;border-radius:16px;font-size:12px;font-family:monospace;white-space:pre-wrap;word-break:break-all;min-height:90px;margin:0}
-</style></head><body>
-<div class="bar"><div class="title">SUSFS</div><select id="ls" onchange="sl(this.value)">
-<option value="hu">Magyar</option>
-<option value="en">English</option>
-<option value="de">Deutsch</option>
-</select></div>
-<div class="hero"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></div><div id="ht" style="font-size:16px;font-weight:600">Működik</div></div>
-<div class="card"><div id="ts" class="ct">Állapot</div><div class="grid">
-<button id="ba" class="prim full" onclick="cu()">Gyors önellenőrzés</button>
-<button id="bv" class="tonal" onclick="rc('ksu_susfs show version')">Verzió</button>
-<button id="br" class="tonal" onclick="rc('ksu_susfs show variant')">Variáns</button>
-<button id="bf" class="tonal" onclick="rc('ksu_susfs show enabled_features')">Funkciók</button>
-<button id="bu" class="tonal" onclick="rc('uname -r')">Kernel uname</button>
-</div></div>
-<div class="card"><div id="ta" class="ct">Elrejtés és spoofing (post-fs-data)</div><div class="grid">
-<button id="bc" class="ok" onclick="cu()">-dirty eltüntetése (+boot)</button>
-<button id="bm" class="ok" onclick="hm()">Mount & Loop elrejtése (+boot)</button>
-<button id="bv2" class="ok full" onclick="vb()">LineageOS & SEPolicy Fix (+boot)</button>
-<button id="bvk" class="ok full" onclick="vk()">VBMeta Digest ellenőrzés</button>
-<button id="bpr" class="ok full" onclick="pr()">Boot, Xiaomi & Prop védelem (+boot)</button>
-<button id="bl" class="tonal" onclick="rc('ksu_susfs enable_log 1')">Kernel log BE</button>
-<button id="bx" class="err" onclick="rs()">Boot szkript törlése</button>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --sub: #8b949e;
+    --green: #238636;
+    --green-h: #2ea043;
+    --blue: #1f6feb;
+    --red: #da3633;
+    --gray: #21262d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; line-height: 1.4; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .hdr h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge { background: rgba(35,134,54,0.2); color: #3fb950; border: 1px solid rgba(63,185,80,0.4); font-size: 11px; padding: 2px 7px; border-radius: 12px; }
+  select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 13px; outline: none; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--sub); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .full { grid-column: 1 / -1; }
+  button { border: none; border-radius: 9px; padding: 11px 10px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; transition: opacity 0.15s, transform 0.1s; text-align: center; }
+  button:active { transform: scale(0.98); opacity: 0.85; }
+  .btn-g { background: var(--green); }
+  .btn-b { background: var(--blue); }
+  .btn-r { background: var(--red); }
+  .btn-d { background: var(--gray); border: 1px solid var(--border); color: var(--text); }
+  input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 8px; outline: none; }
+  input:focus { border-color: var(--blue); }
+  .row { display: flex; gap: 8px; }
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; color: #7ee787; white-space: pre-wrap; word-break: break-all; min-height: 75px; max-height: 240px; overflow-y: auto; }
+  .footer { text-align: center; color: #6e7681; font-size: 11px; margin-top: 10px; padding-bottom: 6px; letter-spacing: 0.3px; }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>SUSFS WebUI <span class="badge" id="ver">v1.5.5</span></h1>
+  <select id="lang" onchange="sl(this.value)">
+    <option value="hu">Magyar</option>
+    <option value="en">English</option>
+  </select>
 </div>
-<button id="bam" class="ok full" style="width:100%;margin-top:12px" onclick="amAll()">Összes modul-mount auto-elrejtése (+boot)</button>
-<button id="bsm" class="tonal" style="width:100%;margin-top:8px" onclick="lm()">Globális modul-mountok listázása</button>
-<input id="pi" placeholder="/vendor/etc/audio_effects.xml vagy egyéb...">
-<div class="grid">
-<button id="bh" class="prim" onclick="ap()">Útvonal elrejtése (+boot)</button>
-<button id="bhm" class="ok" onclick="am()">Mount elrejtése (+boot)</button>
+
+<div class="card">
+  <div class="card-title" id="t1">Állapot és diagnosztika</div>
+  <div class="grid">
+    <button class="btn-d" id="b_ver" onclick="rc('ksu_susfs show_version')">SUSFS Verzió</button>
+    <button class="btn-d" id="b_un" onclick="rc('uname -a')">Kernel uname</button>
+    <button class="btn-d" id="b_cmd" onclick="rc('cat /proc/cmdline')">Cmdline</button>
+    <button class="btn-d" id="b_vb" onclick="rc('echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "pubkey: $(getprop ro.boot.vbmeta.public_key_digest)"')">VBMeta Digest</button>
+  </div>
 </div>
-<div class="row"><input id="pk" placeholder="ro.build.tags"><input id="pv" placeholder="release-keys"></div>
-<button id="bp" class="tonal" style="width:100%;margin-top:8px" onclick="sp()">Egyedi prop beállítása (+boot)</button>
+
+<div class="card">
+  <div class="card-title" id="t2">Elrejtés és spoofing (post-fs-data & service.d)</div>
+  <div class="grid">
+    <button class="btn-g" id="b_cu" onclick="cu()">-dirty eltüntetése (+boot)</button>
+    <button class="btn-g" id="b_hm" onclick="hm()">Mount & Loop elrejtése (+boot)</button>
+    <button class="btn-g full" id="b_vbf" onclick="vb()">LineageOS & SEPolicy Fix (+boot)</button>
+    <button class="btn-g full" id="b_pr" onclick="pr()">Boot, Xiaomi & Prop védelem (+boot)</button>
+    <button class="btn-d" id="b_log" onclick="rc('ksu_susfs enable_log 1')">Kernel log BE</button>
+    <button class="btn-r" id="b_clr" onclick="clr()">Boot szkript törlése</button>
+    <button class="btn-g full" id="b_amall" onclick="amAll()">Összes modul-mount auto-elrejtése (+boot)</button>
+    <button class="btn-d full" id="b_lm" onclick="lm()">Globális modul-mountok listázása</button>
+  </div>
+  <div style="margin-top:10px;">
+    <input type="text" id="pth" placeholder="/vendor/etc/audio_effects.xml vagy egyéb...">
+    <div class="grid">
+      <button class="btn-b" id="b_ap" onclick="ap()">Útvonal elrejtése (+boot)</button>
+      <button class="btn-g" id="b_am" onclick="am()">Mount elrejtése (+boot)</button>
+    </div>
+  </div>
+  <div style="margin-top:10px;">
+    <div class="row">
+      <input type="text" id="pk" placeholder="ro.build.tags">
+      <input type="text" id="pv" placeholder="release-keys">
+    </div>
+    <button class="btn-d full" id="b_sp" onclick="sp()">Egyedi prop beállítása (+boot)</button>
+  </div>
 </div>
-<div class="card"><div id="to" class="ct">Kimenet</div><pre id="out">Betöltés...</pre></div>
+
+<div class="card">
+  <div class="card-title" id="t3">Kimenet</div>
+  <pre id="out">Készen áll...</pre>
+</div>
+
+<div class="footer">created by -=Rooney=-</div>
+
 <script>
-const L={
-hu:['Működik','Állapot','Gyors önellenőrzés','Verzió','Variáns','Funkciók','Kernel uname','Elrejtés és spoofing (post-fs-data)','-dirty eltüntetése (+boot)','Mount & Loop elrejtése (+boot)','LineageOS & SEPolicy Fix (+boot)','VBMeta Digest ellenőrzés','Boot, Xiaomi & Prop védelem (+boot)','Kernel log BE','Boot szkript törlése','Összes modul-mount auto-elrejtése (+boot)','Globális modul-mountok listázása','/vendor/etc/audio_effects.xml vagy egyéb...','Útvonal elrejtése (+boot)','Mount elrejtése (+boot)','Egyedi prop beállítása (+boot)','Kimenet','Futtatás: ','Beállítva: ','Hiányzó mező!','Hozzáadva: ','Boot szkriptek törölve!'],
-en:['Working','Status','Quick Self-Check','Version','Variant','Features','Kernel uname','Hiding & Spoofing (post-fs-data)','Remove -dirty (+boot)','Hide Mounts & Loops (+boot)','LineageOS & SEPolicy Fix (+boot)','Verify VBMeta Digest','Boot, Xiaomi & Prop Guard (+boot)','Kernel Log ON','Delete Boot Script','Auto-Hide All Module Mounts (+boot)','List Global Module Mounts','/vendor/etc/audio_effects.xml or other...','Hide Path (+boot)','Hide Mount (+boot)','Set Custom Prop (+boot)','Output','Running: ','Set: ','Missing field!','Added: ','Boot scripts deleted!'],
-de:['Aktiv','Status','Schneller Selbsttest','Version','Variante','Funktionen','Kernel uname','Verstecken & Spoofing (post-fs-data)','-dirty entfernen (+Boot)','Mounts & Loops verstecken (+Boot)','LineageOS & SEPolicy Fix (+Boot)','VBMeta Digest prüfen','Boot, Xiaomi & Prop Schutz (+Boot)','Kernel-Log EIN','Boot-Skript löschen','Alle Modul-Mounts auto-verstecken (+Boot)','Globale Modul-Mounts auflisten','/vendor/etc/audio_effects.xml oder andere...','Pfad verstecken (+Boot)','Mount verstecken (+Boot)','Eigene Prop setzen (+Boot)','Ausgabe','Ausführen: ','Gesetzt: ','Fehlendes Feld!','Hinzugefügt: ','Boot-Skripte gelöscht!']
+const T = {
+  hu: {
+    t1: "Állapot és diagnosztika",
+    t2: "Elrejtés és spoofing (post-fs-data & service.d)",
+    t3: "Kimenet",
+    b_ver: "SUSFS Verzió",
+    b_un: "Kernel uname",
+    b_cmd: "Cmdline",
+    b_vb: "VBMeta Digest",
+    b_cu: "-dirty eltüntetése (+boot)",
+    b_hm: "Mount & Loop elrejtése (+boot)",
+    b_vbf: "LineageOS & SEPolicy Fix (+boot)",
+    b_pr: "Boot, Xiaomi & Prop védelem (+boot)",
+    b_log: "Kernel log BE",
+    b_clr: "Boot szkript törlése",
+    b_amall: "Összes modul-mount auto-elrejtése (+boot)",
+    b_lm: "Globális modul-mountok listázása",
+    b_ap: "Útvonal elrejtése (+boot)",
+    b_am: "Mount elrejtése (+boot)",
+    b_sp: "Egyedi prop beállítása (+boot)",
+    ph: "/vendor/etc/audio_effects.xml vagy egyéb...",
+    ready: "Készen áll..."
+  },
+  en: {
+    t1: "Status & Diagnostics",
+    t2: "Hiding & Spoofing (post-fs-data & service.d)",
+    t3: "Output",
+    b_ver: "SUSFS Version",
+    b_un: "Kernel uname",
+    b_cmd: "Cmdline",
+    b_vb: "VBMeta Digest",
+    b_cu: "Remove -dirty (+boot)",
+    b_hm: "Hide Mounts & Loops (+boot)",
+    b_vbf: "LineageOS & SEPolicy Fix (+boot)",
+    b_pr: "Boot, Xiaomi & Prop Guard (+boot)",
+    b_log: "Enable Kernel Log",
+    b_clr: "Delete Boot Script",
+    b_amall: "Auto-Hide All Module Mounts (+boot)",
+    b_lm: "List Global Module Mounts",
+    b_ap: "Hide Path (+boot)",
+    b_am: "Hide Mount (+boot)",
+    b_sp: "Set Custom Prop (+boot)",
+    ph: "/vendor/etc/audio_effects.xml or custom...",
+    ready: "Ready..."
+  }
 };
-const S='/data/adb/post-fs-data.d/susfs_custom.sh',S2='/data/adb/service.d/susfs_custom.sh';
-let cl=localStorage.getItem('susfs_lang')||'hu',dv='v1.5.5';
-function sl(l){
-  cl=L[l]?l:'hu';localStorage.setItem('susfs_lang',cl);const t=L[cl];
-  document.getElementById('ls').value=cl;
-  const ids=['ht','ts','ba','bv','br','bf','bu','ta','bc','bm','bv2','bvk','bpr','bl','bx','bam','bsm','bh','bhm','bp','to'];
-  ids.forEach((id,i)=>{
-    const el=document.getElementById(id);
-    if(el)el.textContent=i?(i<17?t[i]:t[i+1]):t[0]+' • '+dv;
-  });
-  document.getElementById('pi').placeholder=t[17];
-}
-let cid=0;
-function ex(c,cb){
-  const n='kcb_'+(++cid);
-  window[n]=(k,o,e)=>{delete window[n];cb&&cb(k,o||'',e||'');};
-  if(window.ksu&&typeof ksu.exec==='function'){
-    ksu.exec(c,'{}',n);
-  }else{
-    const msg='No WebUI API (window.ksu.exec missing)';
-    document.getElementById('out').textContent=msg;
-    cb&&cb(1,'',msg);
+
+function sl(l) {
+  const d = T[l] || T.hu;
+  for (const k in d) {
+    if (k === 'ph') { document.getElementById('pth').placeholder = d[k]; }
+    else if (k === 'ready') { document.getElementById('out').textContent = d[k]; }
+    else { const el = document.getElementById(k); if (el) el.textContent = d[k]; }
   }
 }
-function rc(c){
-  const t=L[cl];
-  document.getElementById('out').textContent=t[22]+c;
-  ex(c,(k,o,e)=>{
-    const merged=[o,e].map(s=>s.trim()).filter(Boolean).join('\n');
-    document.getElementById('out').textContent=merged||(t[23]+k);
-  });
+
+function rc(cmd) {
+  const out = document.getElementById('out');
+  out.textContent = "...";
+  if (typeof ksu !== 'undefined' && ksu.exec) {
+    const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+    window[cb] = function(code, stdout, stderr) {
+      delete window[cb];
+      const res = (stdout || '') + (stderr ? '\n' + stderr : '');
+      out.textContent = res.trim() || ('Beállítva: ' + code);
+    };
+    ksu.exec(cmd, '{}', cb);
+  } else {
+    out.textContent = "KSU API nem érhető el (teszt mód):\n" + cmd;
+  }
 }
-function sv(cmd,late){
-  const b64=btoa(unescape(encodeURIComponent(cmd)));
-  const s1='mkdir -p /data/adb/post-fs-data.d /data/adb/service.d && L="$(echo "'+b64+'" | base64 -d)" && touch '+S+' '+S2+' && chmod 755 '+S+' '+S2+' && (grep -qxF "$L" '+S+' || printf "%s\n" "$L" >> '+S+') && (grep -qxF "$L" '+S2+' || printf "%s\n" "$L" >> '+S2+')';
-  if(!late)return s1;
-  const lcmd='(sleep 8; '+cmd+') &';
-  const lb64=btoa(unescape(encodeURIComponent(lcmd)));
-  return s1+' && L2="$(echo "'+lb64+'" | base64 -d)" && (grep -qxF "$L2" '+S2+' || printf "%s\n" "$L2" >> '+S2+')';
+
+function sv(cmd) {
+  const b64 = btoa(unescape(encodeURIComponent(cmd + '\n')));
+  return 'mkdir -p /data/adb/post-fs-data.d /data/adb/service.d && ' +
+         'echo "' + b64 + '" | base64 -d >> /data/adb/post-fs-data.d/susfs_custom.sh && ' +
+         'echo "' + b64 + '" | base64 -d >> /data/adb/service.d/susfs_custom.sh && ' +
+         'chmod 755 /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh';
 }
-function cu(){
-  const cmd='U=$(uname -r | sed "s/-dirty.*//"); V=$(uname -v); ksu_susfs set_uname "$U" "$V"';
-  rc(cmd+' && '+sv(cmd)+' && uname -r');
+
+function svDelayed(cmd) {
+  const delayed = '(sleep 8; ' + cmd + ') &';
+  const b64 = btoa(unescape(encodeURIComponent(delayed + '\n')));
+  return 'mkdir -p /data/adb/service.d && ' +
+         'echo "' + b64 + '" | base64 -d >> /data/adb/service.d/susfs_custom.sh && ' +
+         'chmod 755 /data/adb/service.d/susfs_custom.sh';
 }
-function hm(){
-  const c1='ksu_susfs add_sus_mount /data/adb';
-  const c2='ksu_susfs add_sus_mount /debug_ramdisk';
-  const c3='ksu_susfs add_sus_mount /system/addon.d';
-  const c4='ksu_susfs add_sus_path /system/addon.d';
-  const c5='for d in /proc/fs/jbd2/loop* /proc/fs/ext4/loop*; do [ -e "$d" ] && ksu_susfs add_sus_path "$d"; done';
-  rc(c1+'; '+c2+'; '+c3+'; '+c4+'; '+c5+'; '+sv(c1)+' && '+sv(c2)+' && '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "Mounts, addon.d & KSU loops hidden & saved!"');
+
+function cu() {
+  const cmd = 'U=$(uname -r | sed "s/-dirty.*//"); V=$(uname -v); ksu_susfs set_uname "$U" "$V"';
+  rc(cmd + ' && ' + sv(cmd) + ' && uname -r');
 }
-function vb(){
-  const c3='for p in $(getprop | cut -d"]" -f1 | tr -d "[" | grep -E "^ro\.(lineage|modversion)"); do resetprop --delete "$p" >/dev/null 2>&1; done';
-  const c4='for f in /product/overlay/*[Ll]ineage* /system/addon.d /system/etc/init/lineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
-  const c5='mkdir -p /data/adb/susfs_clean; for f in /vendor/etc/selinux/vendor_sepolicy.cil /vendor/etc/selinux/vendor_file_contexts /system_ext/etc/selinux/system_ext_sepolicy.cil /system/etc/vintf/compatibility_matrix.device.xml; do if [ -f "$f" ] && grep -qi "lineage" "$f"; then b="/data/adb/susfs_clean/$(basename "$f")"; grep -vi "lineage" "$f" > "$b" && chmod 644 "$b" && chcon --reference="$f" "$b" 2>/dev/null && mount --bind "$b" "$f" && ksu_susfs add_sus_mount "$f"; fi; done';
-  rc(c3+'; '+c4+'; '+c5+'; '+sv(c3)+' && '+sv(c4)+' && '+sv(c5)+' && echo "LineageOS props, overlays & SEPolicy/VINTF cleaned & saved!"');
+
+function hm() {
+  const c1 = 'ksu_susfs add_sus_mount /data/adb';
+  const c2 = 'ksu_susfs add_sus_mount /debug_ramdisk';
+  const c3 = 'ksu_susfs add_sus_mount /system/addon.d';
+  const c4 = 'ksu_susfs add_sus_path /system/addon.d';
+  const c5 = 'for d in /proc/fs/jbd2/loop* /proc/fs/ext4/loop*; do [ -e "$d" ] && ksu_susfs add_sus_path "$d"; done';
+  rc(c1 + '; ' + c2 + '; ' + c3 + '; ' + c4 + '; ' + c5 + '; ' + sv(c1) + ' && ' + sv(c2) + ' && ' + sv(c3) + ' && ' + sv(c4) + ' && ' + sv(c5) + ' && echo "Mounts & kernel loops hidden & saved!"');
 }
-function vk(){
-  rc('echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "pubkey: $(getprop ro.boot.vbmeta.public_key_digest)"');
+
+function vb() {
+  const c1 = 'for p in $(getprop | cut -d"]" -f1 | tr -d "[" | grep -E "^ro\.(lineage|modversion)"); do resetprop --delete "$p" >/dev/null 2>&1; done';
+  const c2 = 'for f in /product/overlay/*[Ll]ineage* /system/addon.d /system/etc/init/lineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
+  const c3 = 'mkdir -p /data/adb/susfs_clean; for f in /vendor/etc/selinux/vendor_sepolicy.cil /vendor/etc/selinux/vendor_file_contexts /system_ext/etc/selinux/system_ext_sepolicy.cil /system/etc/vintf/compatibility_matrix.device.xml; do if [ -f "$f" ] && grep -qi "lineage" "$f"; then b="/data/adb/susfs_clean/$(basename "$f")"; grep -vi "lineage" "$f" > "$b" && chmod 644 "$b" && chcon --reference="$f" "$b" 2>/dev/null && mount --bind "$b" "$f" && ksu_susfs add_sus_mount "$f"; fi; done';
+  rc(c1 + '; ' + c2 + '; ' + c3 + '; ' + sv(c1) + ' && ' + sv(c2) + ' && ' + sv(c3) + ' && echo "LineageOS props, overlays & SEPolicy/VINTF cleaned & saved!"');
 }
-function pr(){
-  const script='resetprop -n ro.boot.verifiedbootstate green; resetprop -n ro.boot.flash.locked 1; resetprop -n ro.boot.vbmeta.device_state locked; resetprop -n ro.secureboot.lockstate locked; resetprop -n ro.boot.veritymode enforcing; resetprop -n ro.boot.vbmeta.avb_version 1.2; resetprop -n ro.boot.vbmeta.hash_alg sha256; resetprop -n ro.boot.vbmeta.invalidate_on_error yes; resetprop -n ro.boot.selinux enforcing; resetprop -n ro.boot.warranty_bit 0; resetprop -n ro.warranty_bit 0; resetprop -n ro.debuggable 0; resetprop -n ro.force.debuggable 0; resetprop -n ro.secure 1; resetprop -n ro.adb.secure 1; resetprop -n ro.crypto.state encrypted; resetprop -n ro.build.type user; resetprop -n ro.build.tags release-keys; resetprop -n ro.oem_unlock_supported 0; resetprop -n sys.oem_unlock_allowed 0; resetprop -n ro.hardware.virtual_device 0; resetprop -n persist.sys.developer_options 0; resetprop -n persist.sys.dev_mode 0; resetprop -n persist.sys.debuggable 0; [ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown; [ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown; resetprop --delete ro.build.selinux >/dev/null 2>&1; sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline';
-  rc(script+'; '+sv(script)+' && echo "Full Boot, Xiaomi, SELinux & Prop Guard applied & saved!"');
+
+function pr() {
+  const cmds = [
+    'resetprop -n ro.boot.verifiedbootstate green',
+    'resetprop -n ro.boot.flash.locked 1',
+    'resetprop -n ro.boot.vbmeta.device_state locked',
+    'resetprop -n ro.secureboot.lockstate locked',
+    'resetprop -n ro.boot.veritymode enforcing',
+    'resetprop -n ro.boot.selinux enforcing',
+    'resetprop -n ro.boot.warranty_bit 0',
+    'resetprop -n ro.warranty_bit 0',
+    'resetprop -n ro.debuggable 0',
+    'resetprop -n ro.force.debuggable 0',
+    'resetprop -n ro.secure 1',
+    'resetprop -n ro.adb.secure 1',
+    'resetprop -n ro.crypto.state encrypted',
+    'resetprop -n ro.build.type user',
+    'resetprop -n ro.build.tags release-keys',
+    'resetprop -n ro.oem_unlock_supported 0',
+    'resetprop -n sys.oem_unlock_allowed 0',
+    'resetprop -n ro.hardware.virtual_device 0',
+    'resetprop -n persist.sys.developer_options 0',
+    'resetprop -n persist.sys.dev_mode 0',
+    'resetprop -n persist.sys.debuggable 0',
+    '[ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown',
+    '[ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown',
+    'resetprop --delete ro.build.selinux >/dev/null 2>&1',
+    'sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline'
+  ];
+  const joined = cmds.join('; ');
+  rc(joined + '; ' + sv(joined) + ' && echo "Boot, Xiaomi & Prop Guard applied & saved!"');
 }
-function amAll(){
-  const scan='for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; done';
-  const b64=btoa(unescape(encodeURIComponent(scan)));
-  const saveBoot='mkdir -p /data/adb/service.d && L="(sleep 8; $(echo "'+b64+'" | base64 -d)) &" && touch '+S2+' && chmod 755 '+S2+' && (grep -qxF "$L" '+S2+' || printf "%s\n" "$L" >> '+S2+')';
-  rc(scan+' && '+saveBoot+' && echo "Auto-hidden module mounts:" && (grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u)');
+
+function lm() {
+  rc('grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u');
 }
-function lm(){
-  rc('OUT=$(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); [ -n "$OUT" ] && printf "%s\n" "$OUT" || echo "Nincs aktiv globalis modul-mount."');
+
+function amAll() {
+  const cmd = 'for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; echo "$m"; done';
+  rc('echo "Auto-hidden module mounts:"; ' + cmd + '; ' + svDelayed(cmd));
 }
-function ap(){
-  const t=L[cl],p=document.getElementById('pi').value.trim();
-  if(!p){document.getElementById('out').textContent=t[24];return;}
-  const cmd='ksu_susfs add_sus_path "'+p+'"';
-  rc(cmd+' && '+sv(cmd,true)+' && echo "'+t[25]+p+'"');
+
+function ap() {
+  const p = document.getElementById('pth').value.trim();
+  if (!p) return;
+  const cmd = 'ksu_susfs add_sus_path "' + p + '"';
+  rc(cmd + '; ' + sv(cmd) + ' && ' + svDelayed(cmd) + ' && echo "Path hidden & saved: ' + p + '"');
 }
-function am(){
-  const t=L[cl],p=document.getElementById('pi').value.trim();
-  if(!p){document.getElementById('out').textContent=t[24];return;}
-  const cmd='ksu_susfs add_sus_mount "'+p+'"';
-  rc(cmd+' && '+sv(cmd,true)+' && echo "'+t[25]+'Mount: '+p+'"');
+
+function am() {
+  const p = document.getElementById('pth').value.trim();
+  if (!p) return;
+  const cmd = 'ksu_susfs add_sus_mount "' + p + '"';
+  rc(cmd + '; ' + sv(cmd) + ' && ' + svDelayed(cmd) + ' && echo "Mount hidden & saved: ' + p + '"');
 }
-function sp(){
-  const t=L[cl],k=document.getElementById('pk').value.trim(),v=document.getElementById('pv').value.trim();
-  if(!k||!v){document.getElementById('out').textContent=t[24];return;}
-  const cmd='resetprop -n '+k+' "'+v+'"';
-  rc(cmd+' && '+sv(cmd)+' && echo "'+t[23]+k+'='+v+'"');
+
+function sp() {
+  const k = document.getElementById('pk').value.trim();
+  const v = document.getElementById('pv').value.trim();
+  if (!k) return;
+  const cmd = 'resetprop -n "' + k + '" "' + v + '"';
+  rc(cmd + ' && ' + sv(cmd) + ' && echo "Prop set & saved: ' + k + '=' + v + '"');
 }
-function rs(){
-  const t=L[cl];
-  rc('rm -rf '+S+' '+S2+' /data/adb/susfs_clean && echo "'+t[26]+'"');
+
+function clr() {
+  rc('rm -rf /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh /data/adb/fake_cmdline /data/adb/susfs_clean && echo "Boot scripts & temp files deleted!"');
 }
-window.onload=()=>{
-  sl(cl);
-  document.getElementById('out').textContent='WebUI kész! Nyomj egy gombot...';
-  setTimeout(()=>{ex('ksu_susfs show version',(k,o,e)=>{
-    if(k===0&&o.trim()){dv=o.trim();sl(cl);}
-    cu();
-  });},250);
-};
-</script></body></html>
+</script>
+</body>
+</html>
