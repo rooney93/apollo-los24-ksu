@@ -140,7 +140,7 @@ function am(){
   rc(cmd+' && '+sv(cmd,true)+' && echo "'+t[24]+'Mount: '+p+'"');
 }
 function lm(){
-  rc('grep -E "/adb/modules|overlay|tmpfs" /proc/self/mountinfo | awk "{print \$5}" | sort -u');
+  rc('grep -E "/adb/modules|overlay|KSU|worker" /proc/self/mountinfo | cut -d" " -f5 | sort -u || echo "Nincs aktív külső modul-mount."');
 }
 function sp(){
   const t=L[cl],k=document.getElementById('pk').value.trim(),v=document.getElementById('pv').value.trim();
