@@ -51,7 +51,7 @@ Built specifically for `4.19` SUSFS kernels and LineageOS 24, supporting **19 la
    * Open KernelSU Next -> **Modules** -> tap **Open / WebUI** on the SUSFS module.
    * Tap the green **`(+boot)`** buttons (`Remove -dirty`, `Hide Mounts & Loops`, `LineageOS & SEPolicy Fix`, `Boot, Xiaomi & Prop Guard`) to write persistent boot scripts.
    * Reboot once more.
-5. **Play Integrity & Banking Apps (Revolut, etc.):**
+5. **Play Integrity & Banking Apps**
    * Pair with **TrickyStore** (with a valid keybox) and **Play Integrity Fork**.
    * In KernelSU Next -> **Settings**, keep **Umount modules** enabled (enabled by default for non-root apps).
    * Hide root/manager apps from banking apps using **Hide My Applist** if needed.
