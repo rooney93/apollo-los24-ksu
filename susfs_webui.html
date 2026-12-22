@@ -1,136 +1,190 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>SUSFS WebUI</title>
-<style>
-  :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --border: #30363d;
-    --text: #c9d1d9;
-    --muted: #8b949e;
-    --accent: #58a6ff;
-    --green: #238636;
-    --green-hover: #2ea043;
-    --blue: #1f6feb;
-    --blue-hover: #388bfd;
-    --red: #da3633;
-    --red-hover: #f85149;
-    --btn-sec: #21262d;
-    --btn-sec-hover: #30363d;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; line-height: 1.4; }
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-  .title-wrap { display: flex; align-items: center; gap: 8px; }
-  .title { font-size: 18px; font-weight: 700; color: var(--accent); }
-  .badge { background: rgba(88,166,255,0.15); color: var(--accent); padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-  select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12px; outline: none; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-  .card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .btn { border: none; border-radius: 8px; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; text-align: center; transition: 0.15s; display: flex; align-items: center; justify-content: center; min-height: 40px; }
-  .btn:active { transform: scale(0.98); }
-  .btn-green { background: var(--green); }
-  .btn-green:hover { background: var(--green-hover); }
-  .btn-blue { background: var(--blue); }
-  .btn-blue:hover { background: var(--blue-hover); }
-  .btn-red { background: var(--red); }
-  .btn-red:hover { background: var(--red-hover); }
-  .btn-sec { background: var(--btn-sec); color: var(--text); border: 1px solid var(--border); }
-  .btn-sec:hover { background: var(--btn-sec-hover); }
-  .full { grid-column: span 2; }
-  input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 12px; margin-bottom: 8px; outline: none; font-family: monospace; }
-  input[type="text"]:focus { border-color: var(--accent); }
-  .out-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: monospace; font-size: 11px; color: #7ee787; white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow-y: auto; }
-  .footer { text-align: center; color: #6e7681; font-size: 11px; margin-top: 10px; padding-bottom: 8px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUSFS WebUI v1.5.5</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --card-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #2ea043;
+      --green-bg: rgba(46, 160, 67, 0.16);
+      --red: #f85149;
+      --red-bg: rgba(248, 81, 73, 0.16);
+      --amber: #d29922;
+      --amber-bg: rgba(210, 153, 34, 0.16);
+      --blue: #58a6ff;
+      --blue-bg: rgba(88, 166, 255, 0.15);
+      --gray: #6e7681;
+      --gray-bg: rgba(110, 118, 129, 0.18);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px 12px 28px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .container { max-width: 560px; margin: 0 auto; }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 8px; }
+    .title { font-size: 18px; font-weight: 700; margin: 0; color: var(--text); }
+    .ver-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(88,166,255,.35);
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    select.lang-select {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 8px; font-size: 12px; outline: none;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .btn {
+      width: 100%; border: none; border-radius: 10px; padding: 11px 10px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      min-height: 42px; transition: 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #238636; color: #fff; }
+    .btn-blue { background: #1f6feb; color: #fff; }
+    .btn-danger { background: #da3633; color: #fff; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    input[type="text"].input {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; font-size: 12.5px; outline: none;
+      margin-bottom: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    input[type="text"].input:focus { border-color: var(--blue); }
+    .output-box {
+      margin-top: 2px; padding: 10px; border-radius: 9px;
+      background: #090d13; border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px; color: #c9d1d9; white-space: pre-wrap; word-break: break-word;
+      max-height: 200px; overflow-y: auto;
+    }
+    .footer {
+      text-align: center; font-size: 11.5px; color: var(--muted);
+      margin-top: 16px; padding-top: 10px; border-top: 1px solid rgba(48,54,61,.5);
+    }
+  </style>
 </head>
 <body>
+  <div class="container">
+    <div class="header">
+      <div class="title-wrap">
+        <h1 class="title">SUSFS WebUI</h1>
+        <span class="ver-badge" dir="ltr">v1.5.5</span>
+      </div>
+      <div class="header-right">
+        <select class="lang-select" id="langSel" onchange="setLang(this.value)" aria-label="Language">
+          <option value="hu">Magyar</option>
+          <option value="en">English</option>
+          <option value="sr">Srpski</option>
+          <option value="hr">Hrvatski</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="it">Italiano</option>
+          <option value="ru">Русский</option>
+          <option value="pl">Polski</option>
+          <option value="tr">Türkçe</option>
+          <option value="ar">العربية</option>
+          <option value="zh">简体中文</option>
+          <option value="tw">繁體中文</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="hi">हिन्दी</option>
+          <option value="id">Indonesia</option>
+        </select>
+      </div>
+    </div>
 
-<div class="header">
-  <div class="title-wrap">
-    <span class="title">SUSFS WebUI</span>
-    <span class="badge">v1.5.5</span>
+    <div class="card">
+      <div class="card-title"><span data-i18n="sec_quick">Gyors védelem & Boot mentés</span></div>
+      <div class="grid">
+        <button class="btn btn-primary" onclick="cu()" data-i18n="btn_dirty">-dirty eltüntetése (+boot)</button>
+        <button class="btn btn-primary" onclick="hm()" data-i18n="btn_mounts">Mount & Loop elrejtése (+boot)</button>
+        <button class="btn btn-primary" onclick="vb()" data-i18n="btn_vbmeta">VBMeta & LineageOS Fix (+boot)</button>
+        <button class="btn btn-primary" onclick="pr()" data-i18n="btn_props">Boot, Xiaomi & Prop védelem (+boot)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span data-i18n="sec_vb_custom">Egyedi VBMeta Digest & Public Key</span></div>
+      <input type="text" class="input" id="vbDigest" dir="ltr" placeholder="ro.boot.vbmeta.digest (64 hex)" />
+      <input type="text" class="input" id="vbPubKey" dir="ltr" placeholder="ro.boot.vbmeta.public_key_digest (64 hex)" />
+      <div class="grid">
+        <button class="btn btn-secondary" onclick="fillVb()" data-i18n="btn_fill_vb">Jelenlegi kulcsok kitöltése</button>
+        <button class="btn btn-blue" onclick="saveVb()" data-i18n="btn_save_vb">VBMeta kulcsok mentése (+boot)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span data-i18n="sec_det">Globális Modul-Mount Felderítő (PID 1)</span></div>
+      <div class="grid">
+        <button class="btn btn-primary" onclick="amAll()" data-i18n="btn_auto_mnt">Összes modul-mount auto-elrejtése (+boot)</button>
+        <button class="btn btn-secondary" onclick="lm()" data-i18n="btn_list_mnt">Globális modul-mountok listázása</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span data-i18n="sec_custom">Egyedi útvonal / mount elrejtése</span></div>
+      <input type="text" class="input" id="customPath" dir="ltr" data-i18n-ph="ph_path" placeholder="/vendor/etc/audio_effects.xml vagy egyéb..." />
+      <div class="grid">
+        <button class="btn btn-blue" onclick="ap()" data-i18n="btn_hide_path">Útvonal elrejtése (+boot)</button>
+        <button class="btn btn-blue" onclick="am()" data-i18n="btn_hide_mnt">Mount elrejtése (+boot)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span data-i18n="sec_stat">Állapot & Boot szkript kezelése</span></div>
+      <div class="grid">
+        <button class="btn btn-secondary" onclick="st()" data-i18n="btn_ver">SUSFS verzió & Uname</button>
+        <button class="btn btn-secondary" onclick="vk()" data-i18n="btn_chk_vb">VBMeta Digest ellenőrzés</button>
+        <button class="btn btn-secondary" onclick="sp()" data-i18n="btn_show_boot">Mentett boot szkript</button>
+        <button class="btn btn-danger" onclick="clBoot()" data-i18n="btn_del_boot">Boot szkript törlése</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span data-i18n="sec_out">Kimenet</span></div>
+      <div class="output-box" id="out">Készen áll.</div>
+    </div>
+
+    <div class="footer">
+      <span dir="ltr">SUSFS WebUI v1.5.5</span> &bull; <span data-i18n="created">készítette:</span> <span dir="ltr">-=Rooney=-</span>
+    </div>
   </div>
-  <select id="langSel" onchange="setLang(this.value)">
-    <option value="hu">Magyar</option>
-    <option value="en">English</option>
-    <option value="sr">Srpski</option>
-    <option value="hr">Hrvatski</option>
-    <option value="de">Deutsch</option>
-    <option value="fr">Français</option>
-    <option value="es">Español</option>
-    <option value="pt">Português</option>
-    <option value="it">Italiano</option>
-    <option value="ru">Русский</option>
-    <option value="pl">Polski</option>
-    <option value="tr">Türkçe</option>
-    <option value="ar">العربية</option>
-    <option value="zh">简体中文</option>
-    <option value="tw">繁體中文</option>
-    <option value="ja">日本語</option>
-    <option value="ko">한국어</option>
-    <option value="hi">हिन्दी</option>
-    <option value="id">Indonesia</option>
-  </select>
-</div>
-
-<div class="card">
-  <div class="card-title" data-i18n="sec_quick">Gyors védelem & Boot mentés</div>
-  <div class="grid">
-    <button class="btn btn-green" onclick="cu()" data-i18n="btn_dirty">-dirty eltüntetése (+boot)</button>
-    <button class="btn btn-green" onclick="hm()" data-i18n="btn_mounts">Mount & Loop elrejtése (+boot)</button>
-    <button class="btn btn-green" onclick="vb()" data-i18n="btn_vbmeta">VBMeta & LineageOS Fix (+boot)</button>
-    <button class="btn btn-green" onclick="pr()" data-i18n="btn_props">Boot, Xiaomi & Prop védelem (+boot)</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-title" data-i18n="sec_vb_custom">Egyedi VBMeta Digest & Public Key</div>
-  <input type="text" id="vbDigest" placeholder="ro.boot.vbmeta.digest (64 hex)">
-  <input type="text" id="vbPubKey" placeholder="ro.boot.vbmeta.public_key_digest (64 hex)">
-  <div class="grid">
-    <button class="btn btn-sec" onclick="fillVb()" data-i18n="btn_fill_vb">Jelenlegi kulcsok kitöltése</button>
-    <button class="btn btn-blue" onclick="saveVb()" data-i18n="btn_save_vb">VBMeta kulcsok mentése (+boot)</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-title" data-i18n="sec_det">Globális Modul-Mount Felderítő (PID 1)</div>
-  <div class="grid">
-    <button class="btn btn-green" onclick="amAll()" data-i18n="btn_auto_mnt">Összes modul-mount auto-elrejtése (+boot)</button>
-    <button class="btn btn-sec" onclick="lm()" data-i18n="btn_list_mnt">Globális modul-mountok listázása</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-title" data-i18n="sec_custom">Egyedi útvonal / mount elrejtése</div>
-  <input type="text" id="customPath" data-i18n-ph="ph_path" placeholder="/vendor/etc/audio_effects.xml vagy egyéb...">
-  <div class="grid">
-    <button class="btn btn-blue" onclick="ap()" data-i18n="btn_hide_path">Útvonal elrejtése (+boot)</button>
-    <button class="btn btn-blue" onclick="am()" data-i18n="btn_hide_mnt">Mount elrejtése (+boot)</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-title" data-i18n="sec_stat">Állapot & Boot szkript kezelése</div>
-  <div class="grid">
-    <button class="btn btn-sec" onclick="st()" data-i18n="btn_ver">SUSFS verzió & Uname</button>
-    <button class="btn btn-sec" onclick="vk()" data-i18n="btn_chk_vb">VBMeta Digest ellenőrzés</button>
-    <button class="btn btn-sec" onclick="sp()" data-i18n="btn_show_boot">Mentett boot szkript</button>
-    <button class="btn btn-red" onclick="clBoot()" data-i18n="btn_del_boot">Boot szkript törlése</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-title" data-i18n="sec_out">Kimenet</div>
-  <div class="out-box" id="out">Készen áll.</div>
-</div>
-
-<div class="footer">created by <span dir="ltr">-=Rooney=-</span></div>
 
 <script>
 const T = {
@@ -159,7 +213,8 @@ const T = {
     ready: "Készen áll.",
     empty_err: "Adj meg egy érvényes értéket!",
     vb_filled: "Jelenlegi VBMeta kulcsok betöltve a mezőkbe.",
-    boot_cleared: "Boot szkriptek törölve."
+    boot_cleared: "Boot szkriptek törölve.",
+    created: "készítette:"
   },
   en: {
     sec_quick: "Quick Protection & Boot Persistence",
@@ -186,7 +241,8 @@ const T = {
     ready: "Ready.",
     empty_err: "Please enter a valid value!",
     vb_filled: "Current VBMeta keys filled into inputs.",
-    boot_cleared: "Boot scripts deleted."
+    boot_cleared: "Boot scripts deleted.",
+    created: "created by"
   },
   sr: {
     sec_quick: "Brza zaštita i čuvanje pri pokretanju",
@@ -213,7 +269,8 @@ const T = {
     ready: "Spremno.",
     empty_err: "Unesite ispravnu vrednost!",
     vb_filled: "Trenutni VBMeta ključevi su popunjeni.",
-    boot_cleared: "Boot skripte su obrisane."
+    boot_cleared: "Boot skripte su obrisane.",
+    created: "kreirao"
   },
   hr: {
     sec_quick: "Brza zaštita i spremanje pri pokretanju",
@@ -240,7 +297,8 @@ const T = {
     ready: "Spremno.",
     empty_err: "Unesite ispravnu vrijednost!",
     vb_filled: "Trenutni VBMeta ključevi su ispunjeni.",
-    boot_cleared: "Boot skripte su obrisane."
+    boot_cleared: "Boot skripte su obrisane.",
+    created: "izradio"
   },
   de: {
     sec_quick: "Schnellschutz & Boot-Speicherung",
@@ -267,7 +325,8 @@ const T = {
     ready: "Bereit.",
     empty_err: "Bitte gültigen Wert eingeben!",
     vb_filled: "Aktuelle VBMeta-Schlüssel eingefügt.",
-    boot_cleared: "Boot-Skripte gelöscht."
+    boot_cleared: "Boot-Skripte gelöscht.",
+    created: "erstellt von"
   },
   fr: {
     sec_quick: "Protection rapide & Sauvegarde Boot",
@@ -294,7 +353,8 @@ const T = {
     ready: "Prêt.",
     empty_err: "Veuillez entrer une valeur valide !",
     vb_filled: "Clés VBMeta actuelles remplies.",
-    boot_cleared: "Scripts Boot supprimés."
+    boot_cleared: "Scripts Boot supprimés.",
+    created: "créé par"
   },
   es: {
     sec_quick: "Protección rápida y guardado en Boot",
@@ -321,7 +381,8 @@ const T = {
     ready: "Listo.",
     empty_err: "¡Introduce un valor válido!",
     vb_filled: "Claves VBMeta actuales rellenadas.",
-    boot_cleared: "Scripts Boot eliminados."
+    boot_cleared: "Scripts Boot eliminados.",
+    created: "creado por"
   },
   pt: {
     sec_quick: "Proteção rápida e salvamento no Boot",
@@ -348,7 +409,8 @@ const T = {
     ready: "Pronto.",
     empty_err: "Insira um valor válido!",
     vb_filled: "Chaves VBMeta atuais preenchidas.",
-    boot_cleared: "Scripts Boot excluídos."
+    boot_cleared: "Scripts Boot excluídos.",
+    created: "criado por"
   },
   it: {
     sec_quick: "Protezione rapida e salvataggio Boot",
@@ -375,7 +437,8 @@ const T = {
     ready: "Pronto.",
     empty_err: "Inserisci un valore valido!",
     vb_filled: "Chiavi VBMeta attuali compilate.",
-    boot_cleared: "Script Boot eliminati."
+    boot_cleared: "Script Boot eliminati.",
+    created: "creato da"
   },
   ru: {
     sec_quick: "Быстрая защита и автозагрузка",
@@ -402,7 +465,8 @@ const T = {
     ready: "Готово.",
     empty_err: "Введите корректное значение!",
     vb_filled: "Текущие ключи VBMeta заполнены.",
-    boot_cleared: "Boot-скрипты удалены."
+    boot_cleared: "Boot-скрипты удалены.",
+    created: "автор:"
   },
   pl: {
     sec_quick: "Szybka ochrona i zapis przy starcie",
@@ -429,7 +493,8 @@ const T = {
     ready: "Gotowe.",
     empty_err: "Wprowadź poprawną wartość!",
     vb_filled: "Obecne klucze VBMeta wypełnione.",
-    boot_cleared: "Skrypty Boot usunięte."
+    boot_cleared: "Skrypty Boot usunięte.",
+    created: "autor:"
   },
   tr: {
     sec_quick: "Hızlı Koruma ve Önyükleme Kaydı",
@@ -456,7 +521,8 @@ const T = {
     ready: "Hazır.",
     empty_err: "Geçerli bir değer girin!",
     vb_filled: "Mevcut VBMeta anahtarları dolduruldu.",
-    boot_cleared: "Boot betikleri silindi."
+    boot_cleared: "Boot betikleri silindi.",
+    created: "yapımcı:"
   },
   ar: {
     sec_quick: "الحماية السريعة وحفظ الإقلاع",
@@ -483,7 +549,8 @@ const T = {
     ready: "جاهز.",
     empty_err: "يرجى إدخال قيمة صالحة!",
     vb_filled: "تم ملء مفاتيح VBMeta الحالية.",
-    boot_cleared: "تم حذف سكربتات الإقلاع."
+    boot_cleared: "تم حذف سكربتات الإقلاع.",
+    created: "تم الإنشاء بواسطة"
   },
   zh: {
     sec_quick: "快速保护与开机自启保存",
@@ -510,7 +577,8 @@ const T = {
     ready: "就绪。",
     empty_err: "请输入有效值！",
     vb_filled: "已填入当前 VBMeta 密钥。",
-    boot_cleared: "开机脚本已删除。"
+    boot_cleared: "开机脚本已删除。",
+    created: "作者:"
   },
   tw: {
     sec_quick: "快速保護與開機自啟儲存",
@@ -537,7 +605,8 @@ const T = {
     ready: "就緒。",
     empty_err: "請輸入有效值！",
     vb_filled: "已填入目前 VBMeta 金鑰。",
-    boot_cleared: "開機腳本已刪除。"
+    boot_cleared: "開機腳本已刪除。",
+    created: "作者:"
   },
   ja: {
     sec_quick: "クイック保護と起動時保存",
@@ -564,7 +633,8 @@ const T = {
     ready: "準備完了。",
     empty_err: "有効な値を入力してください！",
     vb_filled: "現在の VBMeta キーを入力しました。",
-    boot_cleared: "起動スクリプトを削除しました。"
+    boot_cleared: "起動スクリプトを削除しました。",
+    created: "作成:"
   },
   ko: {
     sec_quick: "빠른 보호 및 부팅 저장",
@@ -591,7 +661,8 @@ const T = {
     ready: "준비됨.",
     empty_err: "유효한 값을 입력하세요!",
     vb_filled: "현재 VBMeta 키가 입력되었습니다.",
-    boot_cleared: "부팅 스크립트가 삭제되었습니다."
+    boot_cleared: "부팅 스크립트가 삭제되었습니다.",
+    created: "제작:"
   },
   hi: {
     sec_quick: "त्वरित सुरक्षा और बूट सेव",
@@ -618,7 +689,8 @@ const T = {
     ready: "तैयार।",
     empty_err: "कृपया मान्य मान दर्ज करें!",
     vb_filled: "वर्तमान VBMeta कुंजियाँ भरी गईं।",
-    boot_cleared: "बूट स्क्रिप्ट हटा दी गईं।"
+    boot_cleared: "बूट स्क्रिप्ट हटा दी गईं।",
+    created: "निर्माता:"
   },
   id: {
     sec_quick: "Perlindungan Cepat & Simpan Boot",
@@ -645,7 +717,8 @@ const T = {
     ready: "Siap.",
     empty_err: "Masukkan nilai yang valid!",
     vb_filled: "Kunci VBMeta saat ini telah diisi.",
-    boot_cleared: "Skrip boot telah dihapus."
+    boot_cleared: "Skrip boot telah dihapus.",
+    created: "dibuat oleh"
   }
 };
 
@@ -675,6 +748,10 @@ function log(msg) {
   document.getElementById("out").textContent = msg;
 }
 
+function shQuote(str) {
+  return "'" + String(str).replace(/'/g, "'\''") + "'";
+}
+
 function execCmd(cmd, cb) {
   if (typeof ksu !== "undefined" && typeof ksu.exec === "function") {
     const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
@@ -698,13 +775,19 @@ function rc(cmd, doneMsg) {
   });
 }
 
+// Fixed: adds #!/system/bin/sh header if missing and avoids duplicate boot execution
 function sv(line, delayed) {
-  const b64 = btoa(unescape(encodeURIComponent(line)));
-  const cmd1 = `mkdir -p /data/adb/post-fs-data.d /data/adb/service.d; L=$(echo "${b64}" | base64 -d); grep -qxF "$L" /data/adb/post-fs-data.d/susfs_custom.sh 2>/dev/null || echo "$L" >> /data/adb/post-fs-data.d/susfs_custom.sh; chmod 755 /data/adb/post-fs-data.d/susfs_custom.sh`;
-  const svcLine = delayed ? `(sleep 6; ${line}) &` : line;
-  const b64s = btoa(unescape(encodeURIComponent(svcLine)));
-  const cmd2 = `L2=$(echo "${b64s}" | base64 -d); grep -qxF "$L2" /data/adb/service.d/susfs_custom.sh 2>/dev/null || echo "$L2" >> /data/adb/service.d/susfs_custom.sh; chmod 755 /data/adb/service.d/susfs_custom.sh`;
-  execCmd(cmd1 + "; " + cmd2);
+  const target = delayed ? "/data/adb/service.d/susfs_custom.sh" : "/data/adb/post-fs-data.d/susfs_custom.sh";
+  const finalLine = delayed ? `(sleep 6; ${line}) &` : line;
+  const b64 = btoa(unescape(encodeURIComponent(finalLine)));
+  const cmd = [
+    `mkdir -p /data/adb/post-fs-data.d /data/adb/service.d`,
+    `if [ ! -f "${target}" ]; then printf '#!/system/bin/sh\n' > "${target}"; fi`,
+    `L=$(echo "${b64}" | base64 -d)`,
+    `grep -qxF "$L" "${target}" 2>/dev/null || echo "$L" >> "${target}"`,
+    `chmod 755 "${target}"`
+  ].join("; ");
+  execCmd(cmd);
 }
 
 function cu() {
@@ -745,8 +828,8 @@ function saveVb() {
   const k = document.getElementById("vbPubKey").value.trim();
   if (!d && !k) { log(T[curLang].empty_err); return; }
   let cmds = [];
-  if (d) cmds.push(`resetprop -n ro.boot.vbmeta.digest "${d}"`);
-  if (k) cmds.push(`resetprop -n ro.boot.vbmeta.public_key_digest "${k}"`);
+  if (d) cmds.push(`resetprop -n ro.boot.vbmeta.digest ${shQuote(d)}`);
+  if (k) cmds.push(`resetprop -n ro.boot.vbmeta.public_key_digest ${shQuote(k)}`);
   const full = cmds.join("; ");
   sv(full, false);
   rc(full);
@@ -765,7 +848,7 @@ function lm() {
 function ap() {
   const p = document.getElementById("customPath").value.trim();
   if (!p) { log(T[curLang].empty_err); return; }
-  const c = `ksu_susfs add_sus_path "${p}"`;
+  const c = `ksu_susfs add_sus_path ${shQuote(p)}`;
   sv(c, true);
   rc(c);
 }
@@ -773,7 +856,7 @@ function ap() {
 function am() {
   const p = document.getElementById("customPath").value.trim();
   if (!p) { log(T[curLang].empty_err); return; }
-  const c = `ksu_susfs add_sus_mount "${p}"`;
+  const c = `ksu_susfs add_sus_mount ${shQuote(p)}`;
   sv(c, true);
   rc(c);
 }
