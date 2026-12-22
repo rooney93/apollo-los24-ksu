@@ -55,4 +55,11 @@ The companion module provides a modern, mobile-friendly WebUI (`19 languages` wi
 
 ---
 
+### 🛡️ Recommended Companion Module: RKP & Keybox Monitor
+Want to monitor your active `keybox.xml` / RKP expiration date, detect the certificate vendor (Xiaomi, OnePlus, Google, etc.), check Google CRL revocation status, and receive automatic Android notifications before your keybox expires or Play Integrity drops?
+
+👉 **[Check out RKP & Keybox Monitor (`rooney93/RKP-Keybox-Monitor`)](https://github.com)** — works natively with KernelSU Next, KernelSU, APatch, and Magisk.
+
+---
+
 *Created by **-=Rooney=-***
