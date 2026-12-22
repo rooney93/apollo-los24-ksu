@@ -17,15 +17,23 @@ jobs:
 
       - name: Verify WebUI source
         run: |
-          test -s susfs_webui.html || (echo "HIBA: susfs_webui.html hianyzik vagy ures!" && exit 1)
+          test -s susfs_webui.html || (echo "HIBA: susfs_webui.html hianyizik vagy ures!" && exit 1)
 
       - name: Clone susfs4ksu (4.19) and package WebUI
         run: |
           GL="https://gitlab.com"
           git clone --depth 1 -b kernel-4.19 "${GL}/simonpunk/susfs4ksu.git" susfs
-          test -d susfs/ksu_module_susfs || (echo "HIBA: ksu_module_susfs mappa hianyzik!" && exit 1)
+          test -d susfs/ksu_module_susfs || (echo "HIBA: ksu_module_susfs mappa hianyizik!" && exit 1)
           mkdir -p susfs/ksu_module_susfs/webroot
           cp susfs_webui.html susfs/ksu_module_susfs/webroot/index.html
+          cat <<'EOF' > susfs/ksu_module_susfs/module.prop
+          id=susfs4ksu
+          name=SUSFS-FOR-KERNELSU (Custom WebUI)
+          version=v1.5.5-Rooney
+          versionCode=15506
+          author=-=Rooney=- (simonpunk base)
+          description=SUSFS v1.5.5 addon root hiding service with custom multi-language WebUI & automated boot spoofing for Xiaomi Mi 10T (apollon) / LineageOS 24.
+          EOF
           (cd susfs/ksu_module_susfs && zip -r9 "../../ksu_module_susfs-4.19-webui.zip" .)
           unzip -l ksu_module_susfs-4.19-webui.zip
 
