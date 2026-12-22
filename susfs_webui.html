@@ -84,12 +84,37 @@
       margin-bottom: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     input[type="text"].input:focus { border-color: var(--blue); }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--card); padding: 5px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none;
+      border-radius: 8px; padding: 9px 6px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--card-2); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .sticky-out {
+      position: sticky;
+      bottom: 8px;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-top: 12px;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .sticky-out .card-title { margin-bottom: 6px; }
     .output-box {
-      margin-top: 2px; padding: 10px; border-radius: 9px;
+      margin-top: 0; padding: 9px 10px; border-radius: 9px;
       background: #090d13; border: 1px solid var(--border);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px; color: #c9d1d9; white-space: pre-wrap; word-break: break-word;
-      max-height: 200px; overflow-y: auto;
+      max-height: 150px; overflow-y: auto;
     }
     .footer {
       text-align: center; font-size: 11.5px; color: var(--muted);
@@ -129,54 +154,66 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="sec_quick">Gyors védelem & Boot mentés</span></div>
-      <div class="grid">
-        <button class="btn btn-primary" onclick="cu()" data-i18n="btn_dirty">-dirty eltüntetése (+boot)</button>
-        <button class="btn btn-primary" onclick="hm()" data-i18n="btn_mounts">Mount & Loop elrejtése (+boot)</button>
-        <button class="btn btn-primary" onclick="vb()" data-i18n="btn_vbmeta">VBMeta & LineageOS Fix (+boot)</button>
-        <button class="btn btn-primary" onclick="pr()" data-i18n="btn_props">Boot, Xiaomi & Prop védelem (+boot)</button>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="protect" data-i18n="tab_protect">Védelem</button>
+      <button class="tab-btn" data-tab="advanced" data-i18n="tab_advanced">Haladó</button>
+      <button class="tab-btn" data-tab="status" data-i18n="tab_status">Állapot</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-protect">
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_quick">Gyors védelem & Boot mentés</span></div>
+        <div class="grid">
+          <button class="btn btn-primary" onclick="cu()" data-i18n="btn_dirty">-dirty eltüntetése (+boot)</button>
+          <button class="btn btn-primary" onclick="hm()" data-i18n="btn_mounts">Mount & Loop elrejtése (+boot)</button>
+          <button class="btn btn-primary" onclick="vb()" data-i18n="btn_vbmeta">VBMeta & LineageOS Fix (+boot)</button>
+          <button class="btn btn-primary" onclick="pr()" data-i18n="btn_props">Boot, Xiaomi & Prop védelem (+boot)</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="sec_vb_custom">Egyedi VBMeta Digest & Public Key</span></div>
-      <input type="text" class="input" id="vbDigest" dir="ltr" placeholder="ro.boot.vbmeta.digest (64 hex)" />
-      <input type="text" class="input" id="vbPubKey" dir="ltr" placeholder="ro.boot.vbmeta.public_key_digest (64 hex)" />
-      <div class="grid">
-        <button class="btn btn-secondary" onclick="fillVb()" data-i18n="btn_fill_vb">Jelenlegi kulcsok kitöltése</button>
-        <button class="btn btn-blue" onclick="saveVb()" data-i18n="btn_save_vb">VBMeta kulcsok mentése (+boot)</button>
+    <div class="tab-panel" id="tab-advanced">
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_vb_custom">Egyedi VBMeta Digest & Public Key</span></div>
+        <input type="text" class="input" id="vbDigest" dir="ltr" placeholder="ro.boot.vbmeta.digest (64 hex)" />
+        <input type="text" class="input" id="vbPubKey" dir="ltr" placeholder="ro.boot.vbmeta.public_key_digest (64 hex)" />
+        <div class="grid">
+          <button class="btn btn-secondary" onclick="fillVb()" data-i18n="btn_fill_vb">Jelenlegi kulcsok kitöltése</button>
+          <button class="btn btn-blue" onclick="saveVb()" data-i18n="btn_save_vb">VBMeta kulcsok mentése (+boot)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_det">Globális Modul-Mount Felderítő (PID 1)</span></div>
+        <div class="grid">
+          <button class="btn btn-primary" onclick="amAll()" data-i18n="btn_auto_mnt">Összes modul-mount auto-elrejtése (+boot)</button>
+          <button class="btn btn-secondary" onclick="lm()" data-i18n="btn_list_mnt">Globális modul-mountok listázása</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_custom">Egyedi útvonal / mount elrejtése</span></div>
+        <input type="text" class="input" id="customPath" dir="ltr" data-i18n-ph="ph_path" placeholder="/vendor/etc/audio_effects.xml vagy egyéb..." />
+        <div class="grid">
+          <button class="btn btn-blue" onclick="ap()" data-i18n="btn_hide_path">Útvonal elrejtése (+boot)</button>
+          <button class="btn btn-blue" onclick="am()" data-i18n="btn_hide_mnt">Mount elrejtése (+boot)</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="sec_det">Globális Modul-Mount Felderítő (PID 1)</span></div>
-      <div class="grid">
-        <button class="btn btn-primary" onclick="amAll()" data-i18n="btn_auto_mnt">Összes modul-mount auto-elrejtése (+boot)</button>
-        <button class="btn btn-secondary" onclick="lm()" data-i18n="btn_list_mnt">Globális modul-mountok listázása</button>
+    <div class="tab-panel" id="tab-status">
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_stat">Állapot & Boot szkript kezelése</span></div>
+        <div class="grid">
+          <button class="btn btn-secondary" onclick="st()" data-i18n="btn_ver">SUSFS verzió & Uname</button>
+          <button class="btn btn-secondary" onclick="vk()" data-i18n="btn_chk_vb">VBMeta Digest ellenőrzés</button>
+          <button class="btn btn-secondary" onclick="sp()" data-i18n="btn_show_boot">Mentett boot szkript</button>
+          <button class="btn btn-danger" onclick="clBoot()" data-i18n="btn_del_boot">Boot szkript törlése</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span data-i18n="sec_custom">Egyedi útvonal / mount elrejtése</span></div>
-      <input type="text" class="input" id="customPath" dir="ltr" data-i18n-ph="ph_path" placeholder="/vendor/etc/audio_effects.xml vagy egyéb..." />
-      <div class="grid">
-        <button class="btn btn-blue" onclick="ap()" data-i18n="btn_hide_path">Útvonal elrejtése (+boot)</button>
-        <button class="btn btn-blue" onclick="am()" data-i18n="btn_hide_mnt">Mount elrejtése (+boot)</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span data-i18n="sec_stat">Állapot & Boot szkript kezelése</span></div>
-      <div class="grid">
-        <button class="btn btn-secondary" onclick="st()" data-i18n="btn_ver">SUSFS verzió & Uname</button>
-        <button class="btn btn-secondary" onclick="vk()" data-i18n="btn_chk_vb">VBMeta Digest ellenőrzés</button>
-        <button class="btn btn-secondary" onclick="sp()" data-i18n="btn_show_boot">Mentett boot szkript</button>
-        <button class="btn btn-danger" onclick="clBoot()" data-i18n="btn_del_boot">Boot szkript törlése</button>
-      </div>
-    </div>
-
-    <div class="card">
+    <div class="sticky-out">
       <div class="card-title"><span data-i18n="sec_out">Kimenet</span></div>
       <div class="output-box" id="out">Készen áll.</div>
     </div>
@@ -189,6 +226,9 @@
 <script>
 const T = {
   hu: {
+    tab_protect: "Védelem",
+    tab_advanced: "Haladó",
+    tab_status: "Állapot",
     sec_quick: "Gyors védelem & Boot mentés",
     btn_dirty: "-dirty eltüntetése (+boot)",
     btn_mounts: "Mount & Loop elrejtése (+boot)",
@@ -225,6 +265,9 @@ const T = {
     created: "készítette:"
   },
   en: {
+    tab_protect: "Protection",
+    tab_advanced: "Advanced",
+    tab_status: "Status",
     sec_quick: "Quick Protection & Boot Persistence",
     btn_dirty: "Remove -dirty (+boot)",
     btn_mounts: "Hide Mounts & Loops (+boot)",
@@ -261,6 +304,9 @@ const T = {
     created: "created by"
   },
   sr: {
+    tab_protect: "Zaštita",
+    tab_advanced: "Napredno",
+    tab_status: "Status",
     sec_quick: "Brza zaštita i čuvanje pri pokretanju",
     btn_dirty: "Ukloni -dirty (+boot)",
     btn_mounts: "Sakrij mount-ove i loop-ove (+boot)",
@@ -297,6 +343,9 @@ const T = {
     created: "kreirao"
   },
   hr: {
+    tab_protect: "Zaštita",
+    tab_advanced: "Napredno",
+    tab_status: "Status",
     sec_quick: "Brza zaštita i spremanje pri pokretanju",
     btn_dirty: "Ukloni -dirty (+boot)",
     btn_mounts: "Sakrij mountove i loopove (+boot)",
@@ -333,6 +382,9 @@ const T = {
     created: "izradio"
   },
   de: {
+    tab_protect: "Schutz",
+    tab_advanced: "Erweitert",
+    tab_status: "Status",
     sec_quick: "Schnellschutz & Boot-Speicherung",
     btn_dirty: "-dirty entfernen (+boot)",
     btn_mounts: "Mounts & Loops verbergen (+boot)",
@@ -369,6 +421,9 @@ const T = {
     created: "erstellt von"
   },
   fr: {
+    tab_protect: "Protection",
+    tab_advanced: "Avancé",
+    tab_status: "Statut",
     sec_quick: "Protection rapide & Sauvegarde Boot",
     btn_dirty: "Supprimer -dirty (+boot)",
     btn_mounts: "Masquer Mounts & Loops (+boot)",
@@ -405,6 +460,9 @@ const T = {
     created: "créé par"
   },
   es: {
+    tab_protect: "Protección",
+    tab_advanced: "Avanzado",
+    tab_status: "Estado",
     sec_quick: "Protección rápida y guardado en Boot",
     btn_dirty: "Eliminar -dirty (+boot)",
     btn_mounts: "Ocultar Mounts y Loops (+boot)",
@@ -441,6 +499,9 @@ const T = {
     created: "creado por"
   },
   pt: {
+    tab_protect: "Proteção",
+    tab_advanced: "Avançado",
+    tab_status: "Status",
     sec_quick: "Proteção rápida e salvamento no Boot",
     btn_dirty: "Remover -dirty (+boot)",
     btn_mounts: "Ocultar Mounts e Loops (+boot)",
@@ -477,6 +538,9 @@ const T = {
     created: "criado por"
   },
   it: {
+    tab_protect: "Protezione",
+    tab_advanced: "Avanzate",
+    tab_status: "Stato",
     sec_quick: "Protezione rapida e salvataggio Boot",
     btn_dirty: "Rimuovi -dirty (+boot)",
     btn_mounts: "Nascondi Mount e Loop (+boot)",
@@ -513,6 +577,9 @@ const T = {
     created: "creato da"
   },
   ru: {
+    tab_protect: "Защита",
+    tab_advanced: "Расширенные",
+    tab_status: "Статус",
     sec_quick: "Быстрая защита и автозагрузка",
     btn_dirty: "Убрать -dirty (+boot)",
     btn_mounts: "Скрыть Mount и Loop (+boot)",
@@ -549,6 +616,9 @@ const T = {
     created: "автор:"
   },
   pl: {
+    tab_protect: "Ochrona",
+    tab_advanced: "Zaawansowane",
+    tab_status: "Status",
     sec_quick: "Szybka ochrona i zapis przy starcie",
     btn_dirty: "Usuń -dirty (+boot)",
     btn_mounts: "Ukryj Mounty i Loopy (+boot)",
@@ -585,6 +655,9 @@ const T = {
     created: "autor:"
   },
   tr: {
+    tab_protect: "Koruma",
+    tab_advanced: "Gelişmiş",
+    tab_status: "Durum",
     sec_quick: "Hızlı Koruma ve Önyükleme Kaydı",
     btn_dirty: "-dirty kaldır (+boot)",
     btn_mounts: "Mount ve Loop gizle (+boot)",
@@ -621,6 +694,9 @@ const T = {
     created: "yapımcı:"
   },
   ar: {
+    tab_protect: "الحماية",
+    tab_advanced: "متقدم",
+    tab_status: "الحالة",
     sec_quick: "الحماية السريعة وحفظ الإقلاع",
     btn_dirty: "إزالة -dirty (+boot)",
     btn_mounts: "إخفاء Mounts & Loops (+boot)",
@@ -657,6 +733,9 @@ const T = {
     created: "تم الإنشاء بواسطة"
   },
   zh: {
+    tab_protect: "保护",
+    tab_advanced: "高级",
+    tab_status: "状态",
     sec_quick: "快速保护与开机自启保存",
     btn_dirty: "移除 -dirty (+boot)",
     btn_mounts: "隐藏挂载与 Loop (+boot)",
@@ -693,6 +772,9 @@ const T = {
     created: "作者:"
   },
   tw: {
+    tab_protect: "保護",
+    tab_advanced: "進階",
+    tab_status: "狀態",
     sec_quick: "快速保護與開機自啟儲存",
     btn_dirty: "移除 -dirty (+boot)",
     btn_mounts: "隱藏掛載與 Loop (+boot)",
@@ -729,6 +811,9 @@ const T = {
     created: "作者:"
   },
   ja: {
+    tab_protect: "保護",
+    tab_advanced: "詳細",
+    tab_status: "状態",
     sec_quick: "クイック保護と起動時保存",
     btn_dirty: "-dirty を削除 (+boot)",
     btn_mounts: "マウントとLoopを非表示 (+boot)",
@@ -765,6 +850,9 @@ const T = {
     created: "作成:"
   },
   ko: {
+    tab_protect: "보호",
+    tab_advanced: "고급",
+    tab_status: "상태",
     sec_quick: "빠른 보호 및 부팅 저장",
     btn_dirty: "-dirty 제거 (+boot)",
     btn_mounts: "마운트 및 Loop 숨기기 (+boot)",
@@ -801,6 +889,9 @@ const T = {
     created: "제작:"
   },
   hi: {
+    tab_protect: "सुरक्षा",
+    tab_advanced: "उन्नत",
+    tab_status: "स्थिति",
     sec_quick: "त्वरित सुरक्षा और बूट सेव",
     btn_dirty: "-dirty हटाएं (+boot)",
     btn_mounts: "माउंट और लूप छिपाएं (+boot)",
@@ -837,6 +928,9 @@ const T = {
     created: "निर्माता:"
   },
   id: {
+    tab_protect: "Proteksi",
+    tab_advanced: "Lanjutan",
+    tab_status: "Status",
     sec_quick: "Perlindungan Cepat & Simpan Boot",
     btn_dirty: "Hapus -dirty (+boot)",
     btn_mounts: "Sembunyikan Mount & Loop (+boot)",
@@ -1041,7 +1135,22 @@ function clBoot() {
   rc('rm -f /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh /data/adb/fake_cmdline; rm -rf /data/adb/susfs_clean', T[curLang].boot_cleared);
 }
 
+function initTabs() {
+  const btns = document.querySelectorAll(".tab-btn");
+  btns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-tab");
+      btns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      const panel = document.getElementById("tab-" + target);
+      if (panel) panel.classList.add("active");
+    });
+  });
+}
+
 (function init() {
+  initTabs();
   let saved = null;
   try { saved = localStorage.getItem("susfs_lang"); } catch (e) {}
   if (saved && T[saved]) {
