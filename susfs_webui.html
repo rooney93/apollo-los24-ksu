@@ -97,6 +97,61 @@
     .tab-btn.active { background: var(--card-2); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+    .led-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+    }
+    .led-card {
+      position: relative; overflow: hidden;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 14px;
+      min-height: 110px;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px;
+      transition: 0.2s;
+    }
+    .led-card.active {
+      background: var(--green-bg);
+      border-color: rgba(46, 160, 67, 0.45);
+    }
+    .led-bg-icon {
+      position: absolute;
+      right: -8px;
+      bottom: -10px;
+      width: 96px;
+      height: 96px;
+      pointer-events: none;
+      opacity: 0.14;
+      color: #ffffff;
+      transition: 0.25s;
+    }
+    .led-card.active .led-bg-icon {
+      opacity: 0.28;
+    }
+    .led-bg-icon .ico-check { display: none; }
+    .led-bg-icon .ico-x { display: block; }
+    .led-card.active .led-bg-icon .ico-check { display: block; }
+    .led-card.active .led-bg-icon .ico-x { display: none; }
+    .led-name {
+      position: relative; z-index: 1;
+      font-size: 13px; font-weight: 700; color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .led-state {
+      position: relative; z-index: 1;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap;
+    }
+    .led-card.active .led-state { color: #3fb950; }
+    .led-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--gray); flex-shrink: 0;
+    }
+    .led-card.active .led-dot {
+      background: #3fb950;
+      box-shadow: 0 0 10px rgba(63, 185, 80, 0.75);
+    }
+    body[dir="rtl"] .led-bg-icon { right: auto; left: -10px; }
     .sticky-out {
       position: sticky;
       bottom: 8px;
@@ -155,12 +210,12 @@
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="protect" data-i18n="tab_protect">Védelem</button>
+      <button class="tab-btn active" data-tab="status" data-i18n="tab_status">Állapot</button>
+      <button class="tab-btn" data-tab="protect" data-i18n="tab_protect">Védelem</button>
       <button class="tab-btn" data-tab="advanced" data-i18n="tab_advanced">Haladó</button>
-      <button class="tab-btn" data-tab="status" data-i18n="tab_status">Állapot</button>
     </div>
 
-    <div class="tab-panel active" id="tab-protect">
+    <div class="tab-panel" id="tab-protect">
       <div class="card">
         <div class="card-title"><span data-i18n="sec_quick">Gyors védelem & Boot mentés</span></div>
         <div class="grid">
@@ -201,7 +256,49 @@
       </div>
     </div>
 
-    <div class="tab-panel" id="tab-status">
+    <div class="tab-panel active" id="tab-status">
+      <div class="led-grid">
+        <div class="led-card" id="ledPost">
+          <svg class="led-bg-icon" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="susfsGreenGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4ee67c" />
+                <stop offset="100%" stop-color="#196c2e" />
+              </linearGradient>
+            </defs>
+            <g class="ico-check">
+              <circle cx="48" cy="52" r="34" stroke="url(#susfsGreenGrad1)" stroke-width="5.5" />
+              <path d="M30 51 L43 66 L86 24" stroke="url(#susfsGreenGrad1)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <g class="ico-x">
+              <circle cx="50" cy="50" r="34" stroke="currentColor" stroke-width="5.5" />
+              <path d="M35 35 L65 65 M65 35 L35 65" stroke="currentColor" stroke-width="10" stroke-linecap="round" />
+            </g>
+          </svg>
+          <span class="led-name" dir="ltr">post-fs-data.d</span>
+          <span class="led-state"><span class="led-dot"></span><span id="ledPostTxt" data-i18n="led_empty">Üres</span></span>
+        </div>
+        <div class="led-card" id="ledSvc">
+          <svg class="led-bg-icon" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="susfsGreenGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4ee67c" />
+                <stop offset="100%" stop-color="#196c2e" />
+              </linearGradient>
+            </defs>
+            <g class="ico-check">
+              <circle cx="48" cy="52" r="34" stroke="url(#susfsGreenGrad2)" stroke-width="5.5" />
+              <path d="M30 51 L43 66 L86 24" stroke="url(#susfsGreenGrad2)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <g class="ico-x">
+              <circle cx="50" cy="50" r="34" stroke="currentColor" stroke-width="5.5" />
+              <path d="M35 35 L65 65 M65 35 L35 65" stroke="currentColor" stroke-width="10" stroke-linecap="round" />
+            </g>
+          </svg>
+          <span class="led-name" dir="ltr">service.d</span>
+          <span class="led-state"><span class="led-dot"></span><span id="ledSvcTxt" data-i18n="led_empty">Üres</span></span>
+        </div>
+      </div>
       <div class="card">
         <div class="card-title"><span data-i18n="sec_stat">Állapot & Boot szkript kezelése</span></div>
         <div class="grid">
@@ -262,6 +359,8 @@ const T = {
     vb_saved: "VBMeta kulcsok elmentve (+boot).",
     path_hidden: "Útvonal elrejtve (+boot):",
     mount_hidden: "Mount elrejtve (+boot):",
+    led_active: "Aktív",
+    led_empty: "Üres",
     created: "készítette:"
   },
   en: {
@@ -301,6 +400,8 @@ const T = {
     vb_saved: "VBMeta keys saved (+boot).",
     path_hidden: "Path hidden (+boot):",
     mount_hidden: "Mount hidden (+boot):",
+    led_active: "Active",
+    led_empty: "Empty",
     created: "created by"
   },
   sr: {
@@ -340,6 +441,8 @@ const T = {
     vb_saved: "VBMeta ključevi sačuvani (+boot).",
     path_hidden: "Putanja sakrivena (+boot):",
     mount_hidden: "Mount sakriven (+boot):",
+    led_active: "Aktivno",
+    led_empty: "Prazno",
     created: "kreirao"
   },
   hr: {
@@ -379,6 +482,8 @@ const T = {
     vb_saved: "VBMeta ključevi spremljeni (+boot).",
     path_hidden: "Putanja skrivena (+boot):",
     mount_hidden: "Mount skriven (+boot):",
+    led_active: "Aktivno",
+    led_empty: "Prazno",
     created: "izradio"
   },
   de: {
@@ -418,6 +523,8 @@ const T = {
     vb_saved: "VBMeta-Schlüssel gespeichert (+boot).",
     path_hidden: "Pfad verborgen (+boot):",
     mount_hidden: "Mount verborgen (+boot):",
+    led_active: "Aktiv",
+    led_empty: "Leer",
     created: "erstellt von"
   },
   fr: {
@@ -457,6 +564,8 @@ const T = {
     vb_saved: "Clés VBMeta enregistrées (+boot).",
     path_hidden: "Chemin masqué (+boot) :",
     mount_hidden: "Montage masqué (+boot) :",
+    led_active: "Actif",
+    led_empty: "Vide",
     created: "créé par"
   },
   es: {
@@ -496,6 +605,8 @@ const T = {
     vb_saved: "Claves VBMeta guardadas (+boot).",
     path_hidden: "Ruta ocultada (+boot):",
     mount_hidden: "Montaje ocultado (+boot):",
+    led_active: "Activo",
+    led_empty: "Vacío",
     created: "creado por"
   },
   pt: {
@@ -535,6 +646,8 @@ const T = {
     vb_saved: "Chaves VBMeta salvas (+boot).",
     path_hidden: "Caminho ocultado (+boot):",
     mount_hidden: "Montagem ocultada (+boot):",
+    led_active: "Ativo",
+    led_empty: "Vazio",
     created: "criado por"
   },
   it: {
@@ -574,6 +687,8 @@ const T = {
     vb_saved: "Chiavi VBMeta salvate (+boot).",
     path_hidden: "Percorso nascosto (+boot):",
     mount_hidden: "Mount nascosto (+boot):",
+    led_active: "Attivo",
+    led_empty: "Vuoto",
     created: "creato da"
   },
   ru: {
@@ -613,6 +728,8 @@ const T = {
     vb_saved: "Ключи VBMeta сохранены (+boot).",
     path_hidden: "Путь скрыт (+boot):",
     mount_hidden: "Монтирование скрыто (+boot):",
+    led_active: "Активно",
+    led_empty: "Пусто",
     created: "автор:"
   },
   pl: {
@@ -652,6 +769,8 @@ const T = {
     vb_saved: "Klucze VBMeta zapisane (+boot).",
     path_hidden: "Ścieżka ukryta (+boot):",
     mount_hidden: "Montowanie ukryte (+boot):",
+    led_active: "Aktywny",
+    led_empty: "Pusty",
     created: "autor:"
   },
   tr: {
@@ -691,6 +810,8 @@ const T = {
     vb_saved: "VBMeta anahtarları kaydedildi (+boot).",
     path_hidden: "Yol gizlendi (+boot):",
     mount_hidden: "Mount gizlendi (+boot):",
+    led_active: "Aktif",
+    led_empty: "Boş",
     created: "yapımcı:"
   },
   ar: {
@@ -730,6 +851,8 @@ const T = {
     vb_saved: "تم حفظ مفاتيح VBMeta (+boot).",
     path_hidden: "تم إخفاء المسار (+boot):",
     mount_hidden: "تم إخفاء التركيب (+boot):",
+    led_active: "نشط",
+    led_empty: "فارغ",
     created: "تم الإنشاء بواسطة"
   },
   zh: {
@@ -769,6 +892,8 @@ const T = {
     vb_saved: "VBMeta 密钥已保存 (+boot)。",
     path_hidden: "路径已隐藏 (+boot)：",
     mount_hidden: "挂载已隐藏 (+boot)：",
+    led_active: "已启用",
+    led_empty: "空",
     created: "作者:"
   },
   tw: {
@@ -808,6 +933,8 @@ const T = {
     vb_saved: "VBMeta 金鑰已儲存 (+boot)。",
     path_hidden: "路徑已隱藏 (+boot)：",
     mount_hidden: "掛載已隱藏 (+boot)：",
+    led_active: "已啟用",
+    led_empty: "空",
     created: "作者:"
   },
   ja: {
@@ -847,6 +974,8 @@ const T = {
     vb_saved: "VBMeta キーを保存しました (+boot)。",
     path_hidden: "パスを非表示にしました (+boot)：",
     mount_hidden: "マウントを非表示にしました (+boot)：",
+    led_active: "有効",
+    led_empty: "空",
     created: "作成:"
   },
   ko: {
@@ -886,6 +1015,8 @@ const T = {
     vb_saved: "VBMeta 키 저장됨 (+boot).",
     path_hidden: "경로 숨김 (+boot):",
     mount_hidden: "마운트 숨김 (+boot):",
+    led_active: "활성",
+    led_empty: "비어 있음",
     created: "제작:"
   },
   hi: {
@@ -925,6 +1056,8 @@ const T = {
     vb_saved: "VBMeta कुंजियाँ सेव हुईं (+boot)।",
     path_hidden: "पथ छिपाया गया (+boot):",
     mount_hidden: "माउंट छिपाया गया (+boot):",
+    led_active: "सक्रिय",
+    led_empty: "खाली",
     created: "निर्माता:"
   },
   id: {
@@ -964,6 +1097,8 @@ const T = {
     vb_saved: "Kunci VBMeta disimpan (+boot).",
     path_hidden: "Path disembunyikan (+boot):",
     mount_hidden: "Mount disembunyikan (+boot):",
+    led_active: "Aktif",
+    led_empty: "Kosong",
     created: "dibuat oleh"
   }
 };
@@ -988,6 +1123,8 @@ function setLang(l) {
   if (Object.values(T).some(x => x.ready === out.textContent)) {
     out.textContent = T[l].ready;
   }
+  setLed("ledPost", "ledPostTxt", document.getElementById("ledPost")?.classList.contains("active"));
+  setLed("ledSvc", "ledSvcTxt", document.getElementById("ledSvc")?.classList.contains("active"));
 }
 
 function log(msg) {
@@ -1033,7 +1170,29 @@ function sv(line, delayed) {
     `grep -qxF "$L" "${target}" 2>/dev/null || echo "$L" >> "${target}"`,
     `chmod 755 "${target}"`
   ].join("; ");
-  execCmd(cmd);
+  execCmd(cmd, () => checkBootLeds());
+}
+
+function setLed(cardId, txtId, isActive) {
+  const card = document.getElementById(cardId);
+  const txt = document.getElementById(txtId);
+  if (!card || !txt) return;
+  card.classList.toggle("active", !!isActive);
+  txt.textContent = isActive ? (T[curLang].led_active || "Active") : (T[curLang].led_empty || "Empty");
+}
+
+function checkBootLeds() {
+  if (typeof ksu === "undefined" || typeof ksu.exec !== "function") {
+    setLed("ledPost", "ledPostTxt", false);
+    setLed("ledSvc", "ledSvcTxt", false);
+    return;
+  }
+  const cmd = 'P=0; S=0; [ -s /data/adb/post-fs-data.d/susfs_custom.sh ] && grep -vq "^#!" /data/adb/post-fs-data.d/susfs_custom.sh 2>/dev/null && P=1; [ -s /data/adb/service.d/susfs_custom.sh ] && grep -vq "^#!" /data/adb/service.d/susfs_custom.sh 2>/dev/null && S=1; echo "$P|$S"';
+  execCmd(cmd, (code, stdout) => {
+    const parts = (stdout || "").trim().split("|");
+    setLed("ledPost", "ledPostTxt", parts[0] === "1");
+    setLed("ledSvc", "ledSvcTxt", parts[1] === "1");
+  });
 }
 
 function cu() {
@@ -1132,7 +1291,12 @@ function sp() {
 }
 
 function clBoot() {
-  rc('rm -f /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh /data/adb/fake_cmdline; rm -rf /data/adb/susfs_clean', T[curLang].boot_cleared);
+  execCmd('rm -f /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh /data/adb/fake_cmdline; rm -rf /data/adb/susfs_clean', (code, stdout, stderr) => {
+    const err = (stderr || "").trim();
+    if (err) log("ERR (" + code + "): " + err);
+    else log(T[curLang].boot_cleared);
+    checkBootLeds();
+  });
 }
 
 function initTabs() {
@@ -1159,6 +1323,7 @@ function initTabs() {
     const nav = (navigator.language || "en").slice(0, 2).toLowerCase();
     setLang(T[nav] ? nav : "en");
   }
+  checkBootLeds();
 })();
 </script>
 </body>
