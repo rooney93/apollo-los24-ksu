@@ -1,57 +1,58 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SUSFS WebUI</title>
 <style>
   :root {
     --bg: #0d1117;
     --card: #161b22;
     --border: #30363d;
-    --text: #e6edf3;
-    --sub: #8b949e;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
     --green: #238636;
-    --green-h: #2ea043;
+    --green-hover: #2ea043;
     --blue: #1f6feb;
-    --blue-h: #388bfd;
+    --blue-hover: #388bfd;
     --red: #da3633;
-    --red-h: #f85149;
-    --gray: #21262d;
-    --gray-h: #30363d;
+    --red-hover: #f85149;
+    --btn-sec: #21262d;
+    --btn-sec-hover: #30363d;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; line-height: 1.4; }
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
-  .title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  h1 { font-size: 18px; font-weight: 700; color: #58a6ff; }
-  .badge { font-size: 11px; background: #1f2937; color: #79c0ff; padding: 2px 7px; border-radius: 10px; border: 1px solid #30363d; }
-  select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; outline: none; max-width: 145px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-  .card-title { font-size: 13px; font-weight: 600; color: var(--sub); margin-bottom: 10px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: center; gap: 8px; }
+  .title { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .badge { background: rgba(88,166,255,0.15); color: var(--accent); padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12px; outline: none; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  button { border: none; border-radius: 8px; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; transition: 0.15s; text-align: center; line-height: 1.25; }
-  button:active { transform: scale(0.98); }
+  .btn { border: none; border-radius: 8px; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; text-align: center; transition: 0.15s; display: flex; align-items: center; justify-content: center; min-height: 40px; }
+  .btn:active { transform: scale(0.98); }
   .btn-green { background: var(--green); }
-  .btn-green:hover { background: var(--green-h); }
+  .btn-green:hover { background: var(--green-hover); }
   .btn-blue { background: var(--blue); }
-  .btn-blue:hover { background: var(--blue-h); }
+  .btn-blue:hover { background: var(--blue-hover); }
   .btn-red { background: var(--red); }
-  .btn-red:hover { background: var(--red-h); }
-  .btn-gray { background: var(--gray); border: 1px solid var(--border); color: var(--text); }
-  .btn-gray:hover { background: var(--gray-h); }
-  input[type="text"] { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font-size: 12px; margin-bottom: 8px; outline: none; font-family: monospace; }
-  input[type="text"]:focus { border-color: #58a6ff; }
-  .lbl { display: block; font-size: 11px; color: var(--sub); margin-bottom: 3px; font-family: monospace; }
-  .out { background: #010409; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 11.5px; color: #7ee787; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow-y: auto; }
-  .footer { text-align: center; color: #6e7681; font-size: 11px; margin-top: 8px; padding-bottom: 10px; }
+  .btn-red:hover { background: var(--red-hover); }
+  .btn-sec { background: var(--btn-sec); color: var(--text); border: 1px solid var(--border); }
+  .btn-sec:hover { background: var(--btn-sec-hover); }
+  .full { grid-column: span 2; }
+  input[type="text"] { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 12px; margin-bottom: 8px; outline: none; font-family: monospace; }
+  input[type="text"]:focus { border-color: var(--accent); }
+  .out-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: monospace; font-size: 11px; color: #7ee787; white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow-y: auto; }
+  .footer { text-align: center; color: #6e7681; font-size: 11px; margin-top: 10px; padding-bottom: 8px; }
 </style>
 </head>
 <body>
 
 <div class="header">
   <div class="title-wrap">
-    <h1>SUSFS WebUI</h1>
+    <span class="title">SUSFS WebUI</span>
     <span class="badge">v1.5.5</span>
   </div>
   <select id="langSel" onchange="setLang(this.value)">
@@ -69,7 +70,7 @@
     <option value="tr">Türkçe</option>
     <option value="ar">العربية</option>
     <option value="zh">简体中文</option>
-    <option value="zh_tw">繁體中文</option>
+    <option value="tw">繁體中文</option>
     <option value="ja">日本語</option>
     <option value="ko">한국어</option>
     <option value="hi">हिन्दी</option>
@@ -78,57 +79,55 @@
 </div>
 
 <div class="card">
-  <div class="card-title" id="t_sec1">Gyors védelem & Boot mentés</div>
+  <div class="card-title" data-i18n="sec_quick">Gyors védelem & Boot mentés</div>
   <div class="grid">
-    <button class="btn-green" id="b_dirty" onclick="cu()">-dirty eltüntetése (+boot)</button>
-    <button class="btn-green" id="b_mount" onclick="hm()">Mount & Loop elrejtése (+boot)</button>
-    <button class="btn-green" id="b_vb" onclick="vb()">LineageOS & SEPolicy Fix (+boot)</button>
-    <button class="btn-green" id="b_prop" onclick="pr()">Boot, Xiaomi & Prop védelem (+boot)</button>
+    <button class="btn btn-green" onclick="cu()" data-i18n="btn_dirty">-dirty eltüntetése (+boot)</button>
+    <button class="btn btn-green" onclick="hm()" data-i18n="btn_mounts">Mount & Loop elrejtése (+boot)</button>
+    <button class="btn btn-green" onclick="vb()" data-i18n="btn_vbmeta">VBMeta & LineageOS Fix (+boot)</button>
+    <button class="btn btn-green" onclick="pr()" data-i18n="btn_props">Boot, Xiaomi & Prop védelem (+boot)</button>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title" id="t_sec_vb">Egyedi VBMeta Digest & Public Key</div>
-  <span class="lbl">ro.boot.vbmeta.digest</span>
-  <input type="text" id="vb_dig" placeholder="64 karakteres hex hash...">
-  <span class="lbl">ro.boot.vbmeta.public_key_digest</span>
-  <input type="text" id="vb_pub" placeholder="64 karakteres hex hash...">
+  <div class="card-title" data-i18n="sec_vb_custom">Egyedi VBMeta Digest & Public Key</div>
+  <input type="text" id="vbDigest" placeholder="ro.boot.vbmeta.digest (64 hex)">
+  <input type="text" id="vbPubKey" placeholder="ro.boot.vbmeta.public_key_digest (64 hex)">
   <div class="grid">
-    <button class="btn-gray" id="b_vbread" onclick="readVb()">Jelenlegi kulcsok kitöltése</button>
-    <button class="btn-green" id="b_vbsave" onclick="saveVb()">VBMeta kulcsok mentése (+boot)</button>
+    <button class="btn btn-sec" onclick="fillVb()" data-i18n="btn_fill_vb">Jelenlegi kulcsok kitöltése</button>
+    <button class="btn btn-blue" onclick="saveVb()" data-i18n="btn_save_vb">VBMeta kulcsok mentése (+boot)</button>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title" id="t_sec2">Globális Modul-Mount Felderítő (PID 1)</div>
+  <div class="card-title" data-i18n="sec_det">Globális Modul-Mount Felderítő (PID 1)</div>
   <div class="grid">
-    <button class="btn-green" id="b_amall" onclick="amAll()">Összes modul-mount auto-elrejtése (+boot)</button>
-    <button class="btn-gray" id="b_lm" onclick="lm()">Globális modul-mountok listázása</button>
+    <button class="btn btn-green" onclick="amAll()" data-i18n="btn_auto_mnt">Összes modul-mount auto-elrejtése (+boot)</button>
+    <button class="btn btn-sec" onclick="lm()" data-i18n="btn_list_mnt">Globális modul-mountok listázása</button>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title" id="t_sec3">Egyéni útvonal / mount elrejtése</div>
-  <input type="text" id="customPath" placeholder="/vendor/etc/audio_effects.xml vagy egyéb...">
+  <div class="card-title" data-i18n="sec_custom">Egyedi útvonal / mount elrejtése</div>
+  <input type="text" id="customPath" data-i18n-ph="ph_path" placeholder="/vendor/etc/audio_effects.xml vagy egyéb...">
   <div class="grid">
-    <button class="btn-blue" id="b_ap" onclick="ap()">Útvonal elrejtése (+boot)</button>
-    <button class="btn-blue" id="b_am" onclick="am()">Mount elrejtése (+boot)</button>
+    <button class="btn btn-blue" onclick="ap()" data-i18n="btn_hide_path">Útvonal elrejtése (+boot)</button>
+    <button class="btn btn-blue" onclick="am()" data-i18n="btn_hide_mnt">Mount elrejtése (+boot)</button>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title" id="t_sec4">Állapot & Boot szkript kezelés</div>
+  <div class="card-title" data-i18n="sec_stat">Állapot & Boot szkript kezelése</div>
   <div class="grid">
-    <button class="btn-gray" id="b_ver" onclick="sp()">SUSFS Verzió & Uname</button>
-    <button class="btn-gray" id="b_vchk" onclick="vchk()">VBMeta Digest ellenőrzés</button>
-    <button class="btn-gray" id="b_show" onclick="shBoot()">Mentett boot szkript</button>
-    <button class="btn-red" id="b_clr" onclick="clBoot()">Boot szkript törlése</button>
+    <button class="btn btn-sec" onclick="st()" data-i18n="btn_ver">SUSFS verzió & Uname</button>
+    <button class="btn btn-sec" onclick="vk()" data-i18n="btn_chk_vb">VBMeta Digest ellenőrzés</button>
+    <button class="btn btn-sec" onclick="sp()" data-i18n="btn_show_boot">Mentett boot szkript</button>
+    <button class="btn btn-red" onclick="clBoot()" data-i18n="btn_del_boot">Boot szkript törlése</button>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title" id="t_out">Kimenet</div>
-  <div class="out" id="out">Készen áll.</div>
+  <div class="card-title" data-i18n="sec_out">Kimenet</div>
+  <div class="out-box" id="out">Készen áll.</div>
 </div>
 
 <div class="footer">created by <span dir="ltr">-=Rooney=-</span></div>
@@ -136,805 +135,675 @@
 <script>
 const T = {
   hu: {
-    sec1: "Gyors védelem & Boot mentés",
-    b_dirty: "-dirty eltüntetése (+boot)",
-    b_mount: "Mount & Loop elrejtése (+boot)",
-    b_vb: "LineageOS & SEPolicy Fix (+boot)",
-    b_prop: "Boot, Xiaomi & Prop védelem (+boot)",
-    sec_vb: "Egyedi VBMeta Digest & Public Key",
-    ph_vb: "64 karakteres hex hash...",
-    b_vbread: "Jelenlegi kulcsok kitöltése",
-    b_vbsave: "VBMeta kulcsok mentése (+boot)",
-    sec2: "Globális Modul-Mount Felderítő (PID 1)",
-    b_amall: "Összes modul-mount auto-elrejtése (+boot)",
-    b_lm: "Globális modul-mountok listázása",
-    sec3: "Egyéni útvonal / mount elrejtése",
-    ph: "/vendor/etc/audio_effects.xml vagy egyéb...",
-    b_ap: "Útvonal elrejtése (+boot)",
-    b_am: "Mount elrejtése (+boot)",
-    sec4: "Állapot & Boot szkript kezelés",
-    b_ver: "SUSFS Verzió & Uname",
-    b_vchk: "VBMeta Digest ellenőrzés",
-    b_show: "Mentett boot szkript",
-    b_clr: "Boot szkript törlése",
-    out: "Kimenet",
+    sec_quick: "Gyors védelem & Boot mentés",
+    btn_dirty: "-dirty eltüntetése (+boot)",
+    btn_mounts: "Mount & Loop elrejtése (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Boot, Xiaomi & Prop védelem (+boot)",
+    sec_vb_custom: "Egyedi VBMeta Digest & Public Key",
+    btn_fill_vb: "Jelenlegi kulcsok kitöltése",
+    btn_save_vb: "VBMeta kulcsok mentése (+boot)",
+    sec_det: "Globális Modul-Mount Felderítő (PID 1)",
+    btn_auto_mnt: "Összes modul-mount auto-elrejtése (+boot)",
+    btn_list_mnt: "Globális modul-mountok listázása",
+    sec_custom: "Egyedi útvonal / mount elrejtése",
+    ph_path: "/vendor/etc/audio_effects.xml vagy egyéb...",
+    btn_hide_path: "Útvonal elrejtése (+boot)",
+    btn_hide_mnt: "Mount elrejtése (+boot)",
+    sec_stat: "Állapot & Boot szkript kezelése",
+    btn_ver: "SUSFS verzió & Uname",
+    btn_chk_vb: "VBMeta Digest ellenőrzés",
+    btn_show_boot: "Mentett boot szkript",
+    btn_del_boot: "Boot szkript törlése",
+    sec_out: "Kimenet",
     ready: "Készen áll.",
-    saved: "Alkalmazva és mentve a boot szkriptekbe!",
-    cleared: "Boot szkriptek törölve!",
-    empty: "Adj meg egy érvényes útvonalat!",
-    vb_empty: "Add meg mindkét VBMeta kulcsot!",
-    vb_filled: "Jelenlegi kulcsok betöltve a mezőkbe.",
-    running: "Futtatás..."
+    empty_err: "Adj meg egy érvényes értéket!",
+    vb_filled: "Jelenlegi VBMeta kulcsok betöltve a mezőkbe.",
+    boot_cleared: "Boot szkriptek törölve."
   },
   en: {
-    sec1: "Quick Protection & Boot Save",
-    b_dirty: "Remove -dirty (+boot)",
-    b_mount: "Hide Mounts & Loops (+boot)",
-    b_vb: "LineageOS & SEPolicy Fix (+boot)",
-    b_prop: "Boot, Xiaomi & Prop Guard (+boot)",
-    sec_vb: "Custom VBMeta Digest & Public Key",
-    ph_vb: "64-character hex hash...",
-    b_vbread: "Fill Current Keys",
-    b_vbsave: "Save VBMeta Keys (+boot)",
-    sec2: "Global Module-Mount Detector (PID 1)",
-    b_amall: "Auto-Hide All Module Mounts (+boot)",
-    b_lm: "List Global Module Mounts",
-    sec3: "Hide Custom Path / Mount",
-    ph: "/vendor/etc/audio_effects.xml or other...",
-    b_ap: "Hide Path (+boot)",
-    b_am: "Hide Mount (+boot)",
-    sec4: "Status & Boot Script Management",
-    b_ver: "SUSFS Version & Uname",
-    b_vchk: "Check VBMeta Digest",
-    b_show: "Saved Boot Script",
-    b_clr: "Delete Boot Script",
-    out: "Output",
+    sec_quick: "Quick Protection & Boot Persistence",
+    btn_dirty: "Remove -dirty (+boot)",
+    btn_mounts: "Hide Mounts & Loops (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Boot, Xiaomi & Prop Guard (+boot)",
+    sec_vb_custom: "Custom VBMeta Digest & Public Key",
+    btn_fill_vb: "Fill Current Keys",
+    btn_save_vb: "Save VBMeta Keys (+boot)",
+    sec_det: "Global Module-Mount Detector (PID 1)",
+    btn_auto_mnt: "Auto-Hide All Module Mounts (+boot)",
+    btn_list_mnt: "List Global Module Mounts",
+    sec_custom: "Hide Custom Path / Mount",
+    ph_path: "/vendor/etc/audio_effects.xml or other...",
+    btn_hide_path: "Hide Path (+boot)",
+    btn_hide_mnt: "Hide Mount (+boot)",
+    sec_stat: "Status & Boot Script Management",
+    btn_ver: "SUSFS Version & Uname",
+    btn_chk_vb: "Check VBMeta Digest",
+    btn_show_boot: "Saved Boot Script",
+    btn_del_boot: "Delete Boot Script",
+    sec_out: "Output",
     ready: "Ready.",
-    saved: "Applied and saved to boot scripts!",
-    cleared: "Boot scripts deleted!",
-    empty: "Please enter a valid path!",
-    vb_empty: "Please fill in both VBMeta keys!",
-    vb_filled: "Current keys loaded into fields.",
-    running: "Running..."
+    empty_err: "Please enter a valid value!",
+    vb_filled: "Current VBMeta keys filled into inputs.",
+    boot_cleared: "Boot scripts deleted."
   },
   sr: {
-    sec1: "Brza zaštita i čuvanje pri pokretanju",
-    b_dirty: "Ukloni -dirty (+boot)",
-    b_mount: "Sakrij Mount i Loop (+boot)",
-    b_vb: "LineageOS i SEPolicy Fix (+boot)",
-    b_prop: "Boot, Xiaomi i Prop zaštita (+boot)",
-    sec_vb: "Prilagođeni VBMeta Digest i Public Key",
-    ph_vb: "64-znakova hex hash...",
-    b_vbread: "Popuni trenutne ključeve",
-    b_vbsave: "Sačuvaj VBMeta ključeve (+boot)",
-    sec2: "Globalni detektor mount-ova (PID 1)",
-    b_amall: "Auto-sakrij sve modul mount-ove (+boot)",
-    b_lm: "Lista globalnih modul mount-ova",
-    sec3: "Sakrij prilagođenu putanju / mount",
-    ph: "/vendor/etc/audio_effects.xml ili drugo...",
-    b_ap: "Sakrij putanju (+boot)",
-    b_am: "Sakrij mount (+boot)",
-    sec4: "Status i upravljanje boot skriptom",
-    b_ver: "SUSFS verzija i Uname",
-    b_vchk: "Proveri VBMeta Digest",
-    b_show: "Sačuvana boot skripta",
-    b_clr: "Obriši boot skriptu",
-    out: "Izlaz",
+    sec_quick: "Brza zaštita i čuvanje pri pokretanju",
+    btn_dirty: "Ukloni -dirty (+boot)",
+    btn_mounts: "Sakrij mount-ove i loop-ove (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Boot, Xiaomi & Prop zaštita (+boot)",
+    sec_vb_custom: "Prilagođeni VBMeta Digest & Public Key",
+    btn_fill_vb: "Popuni trenutne ključeve",
+    btn_save_vb: "Sačuvaj VBMeta ključeve (+boot)",
+    sec_det: "Globalni detektor mount-ova (PID 1)",
+    btn_auto_mnt: "Auto-sakrij sve mount-ove modula (+boot)",
+    btn_list_mnt: "Prikaži globalne mount-ove modula",
+    sec_custom: "Sakrij prilagođenu putanju / mount",
+    ph_path: "/vendor/etc/audio_effects.xml ili drugo...",
+    btn_hide_path: "Sakrij putanju (+boot)",
+    btn_hide_mnt: "Sakrij mount (+boot)",
+    sec_stat: "Status i upravljanje boot skriptom",
+    btn_ver: "SUSFS verzija i Uname",
+    btn_chk_vb: "Proveri VBMeta Digest",
+    btn_show_boot: "Sačuvana boot skripta",
+    btn_del_boot: "Obriši boot skriptu",
+    sec_out: "Izlaz",
     ready: "Spremno.",
-    saved: "Primenjeno i sačuvano u boot skripte!",
-    cleared: "Boot skripte su obrisane!",
-    empty: "Unesite ispravnu putanju!",
-    vb_empty: "Unesite oba VBMeta ključa!",
-    vb_filled: "Trenutni ključevi su učitani u polja.",
-    running: "Izvršavanje..."
+    empty_err: "Unesite ispravnu vrednost!",
+    vb_filled: "Trenutni VBMeta ključevi su popunjeni.",
+    boot_cleared: "Boot skripte su obrisane."
   },
   hr: {
-    sec1: "Brza zaštita i spremanje pri pokretanju",
-    b_dirty: "Ukloni -dirty (+boot)",
-    b_mount: "Sakrij Mount i Loop (+boot)",
-    b_vb: "LineageOS i SEPolicy Fix (+boot)",
-    b_prop: "Boot, Xiaomi i Prop zaštita (+boot)",
-    sec_vb: "Prilagođeni VBMeta Digest i Public Key",
-    ph_vb: "64-znamenkasti hex hash...",
-    b_vbread: "Popuni trenutne ključeve",
-    b_vbsave: "Spremi VBMeta ključeve (+boot)",
-    sec2: "Globalni detektor mountova (PID 1)",
-    b_amall: "Auto-sakrij sve modul mountove (+boot)",
-    b_lm: "Popis globalnih modul mountova",
-    sec3: "Sakrij prilagođenu putanju / mount",
-    ph: "/vendor/etc/audio_effects.xml ili drugo...",
-    b_ap: "Sakrij putanju (+boot)",
-    b_am: "Sakrij mount (+boot)",
-    sec4: "Status i upravljanje boot skriptom",
-    b_ver: "SUSFS verzija i Uname",
-    b_vchk: "Provjeri VBMeta Digest",
-    b_show: "Spremljena boot skripta",
-    b_clr: "Obriši boot skriptu",
-    out: "Izlaz",
+    sec_quick: "Brza zaštita i spremanje pri pokretanju",
+    btn_dirty: "Ukloni -dirty (+boot)",
+    btn_mounts: "Sakrij mountove i loopove (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Boot, Xiaomi & Prop zaštita (+boot)",
+    sec_vb_custom: "Prilagođeni VBMeta Digest & Public Key",
+    btn_fill_vb: "Ispuni trenutne ključeve",
+    btn_save_vb: "Spremi VBMeta ključeve (+boot)",
+    sec_det: "Globalni detektor mountova (PID 1)",
+    btn_auto_mnt: "Auto-sakrij sve mountove modula (+boot)",
+    btn_list_mnt: "Prikaži globalne mountove modula",
+    sec_custom: "Sakrij prilagođenu putanju / mount",
+    ph_path: "/vendor/etc/audio_effects.xml ili drugo...",
+    btn_hide_path: "Sakrij putanju (+boot)",
+    btn_hide_mnt: "Sakrij mount (+boot)",
+    sec_stat: "Status i upravljanje boot skriptom",
+    btn_ver: "SUSFS verzija i Uname",
+    btn_chk_vb: "Provjeri VBMeta Digest",
+    btn_show_boot: "Spremljena boot skripta",
+    btn_del_boot: "Obriši boot skriptu",
+    sec_out: "Izlaz",
     ready: "Spremno.",
-    saved: "Primijenjeno i spremljeno u boot skripte!",
-    cleared: "Boot skripte su obrisane!",
-    empty: "Unesite ispravnu putanju!",
-    vb_empty: "Unesite oba VBMeta ključa!",
-    vb_filled: "Trenutni ključevi učitani u polja.",
-    running: "Izvršavanje..."
+    empty_err: "Unesite ispravnu vrijednost!",
+    vb_filled: "Trenutni VBMeta ključevi su ispunjeni.",
+    boot_cleared: "Boot skripte su obrisane."
   },
   de: {
-    sec1: "Schnellschutz & Boot-Speicherung",
-    b_dirty: "-dirty entfernen (+boot)",
-    b_mount: "Mounts & Loops verbergen (+boot)",
-    b_vb: "LineageOS & SEPolicy Fix (+boot)",
-    b_prop: "Boot, Xiaomi & Prop Schutz (+boot)",
-    sec_vb: "Benutzerdefinierter VBMeta Digest & Public Key",
-    ph_vb: "64-stelliger Hex-Hash...",
-    b_vbread: "Aktuelle Schlüssel laden",
-    b_vbsave: "VBMeta-Schlüssel speichern (+boot)",
-    sec2: "Globaler Modul-Mount-Detektor (PID 1)",
-    b_amall: "Alle Modul-Mounts auto-verbergen (+boot)",
-    b_lm: "Globale Modul-Mounts auflisten",
-    sec3: "Benutzerdefinierten Pfad/Mount verbergen",
-    ph: "/vendor/etc/audio_effects.xml oder andere...",
-    b_ap: "Pfad verbergen (+boot)",
-    b_am: "Mount verbergen (+boot)",
-    sec4: "Status & Boot-Skript-Verwaltung",
-    b_ver: "SUSFS Version & Uname",
-    b_vchk: "VBMeta Digest prüfen",
-    b_show: "Gespeichertes Boot-Skript",
-    b_clr: "Boot-Skript löschen",
-    out: "Ausgabe",
+    sec_quick: "Schnellschutz & Boot-Speicherung",
+    btn_dirty: "-dirty entfernen (+boot)",
+    btn_mounts: "Mounts & Loops verbergen (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Boot, Xiaomi & Prop Schutz (+boot)",
+    sec_vb_custom: "Benutzerdefinierter VBMeta Digest & Public Key",
+    btn_fill_vb: "Aktuelle Schlüssel einfügen",
+    btn_save_vb: "VBMeta-Schlüssel speichern (+boot)",
+    sec_det: "Globaler Modul-Mount-Detektor (PID 1)",
+    btn_auto_mnt: "Alle Modul-Mounts auto-verbergen (+boot)",
+    btn_list_mnt: "Globale Modul-Mounts auflisten",
+    sec_custom: "Benutzerdefinierten Pfad/Mount verbergen",
+    ph_path: "/vendor/etc/audio_effects.xml oder andere...",
+    btn_hide_path: "Pfad verbergen (+boot)",
+    btn_hide_mnt: "Mount verbergen (+boot)",
+    sec_stat: "Status & Boot-Skript-Verwaltung",
+    btn_ver: "SUSFS Version & Uname",
+    btn_chk_vb: "VBMeta Digest prüfen",
+    btn_show_boot: "Gespeichertes Boot-Skript",
+    btn_del_boot: "Boot-Skript löschen",
+    sec_out: "Ausgabe",
     ready: "Bereit.",
-    saved: "Angewendet und in Boot-Skripten gespeichert!",
-    cleared: "Boot-Skripte gelöscht!",
-    empty: "Bitte gültigen Pfad eingeben!",
-    vb_empty: "Bitte beide VBMeta-Schlüssel eingeben!",
-    vb_filled: "Aktuelle Schlüssel in Felder geladen.",
-    running: "Wird ausgeführt..."
+    empty_err: "Bitte gültigen Wert eingeben!",
+    vb_filled: "Aktuelle VBMeta-Schlüssel eingefügt.",
+    boot_cleared: "Boot-Skripte gelöscht."
   },
   fr: {
-    sec1: "Protection rapide & sauvegarde Boot",
-    b_dirty: "Supprimer -dirty (+boot)",
-    b_mount: "Masquer Mounts & Loops (+boot)",
-    b_vb: "Correctif LineageOS & SEPolicy (+boot)",
-    b_prop: "Garde Boot, Xiaomi & Prop (+boot)",
-    sec_vb: "VBMeta Digest & Public Key personnalisés",
-    ph_vb: "Hash hexadécimal à 64 caractères...",
-    b_vbread: "Remplir les clés actuelles",
-    b_vbsave: "Enregistrer clés VBMeta (+boot)",
-    sec2: "Détecteur global de montages (PID 1)",
-    b_amall: "Auto-masquer montages modules (+boot)",
-    b_lm: "Lister montages globaux modules",
-    sec3: "Masquer chemin / montage personnalisé",
-    ph: "/vendor/etc/audio_effects.xml ou autre...",
-    b_ap: "Masquer chemin (+boot)",
-    b_am: "Masquer montage (+boot)",
-    sec4: "État & gestion du script de démarrage",
-    b_ver: "Version SUSFS & Uname",
-    b_vchk: "Vérifier VBMeta Digest",
-    b_show: "Script de démarrage enregistré",
-    b_clr: "Supprimer script de démarrage",
-    out: "Sortie",
+    sec_quick: "Protection rapide & Sauvegarde Boot",
+    btn_dirty: "Supprimer -dirty (+boot)",
+    btn_mounts: "Masquer Mounts & Loops (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Protection Boot, Xiaomi & Prop (+boot)",
+    sec_vb_custom: "VBMeta Digest & Clé publique personnalisés",
+    btn_fill_vb: "Remplir les clés actuelles",
+    btn_save_vb: "Enregistrer clés VBMeta (+boot)",
+    sec_det: "Détecteur global de montages (PID 1)",
+    btn_auto_mnt: "Masquer auto tous montages (+boot)",
+    btn_list_mnt: "Lister montages globaux",
+    sec_custom: "Masquer chemin / montage personnalisé",
+    ph_path: "/vendor/etc/audio_effects.xml ou autre...",
+    btn_hide_path: "Masquer chemin (+boot)",
+    btn_hide_mnt: "Masquer montage (+boot)",
+    sec_stat: "Statut & Gestion du script Boot",
+    btn_ver: "Version SUSFS & Uname",
+    btn_chk_vb: "Vérifier VBMeta Digest",
+    btn_show_boot: "Script Boot enregistré",
+    btn_del_boot: "Supprimer script Boot",
+    sec_out: "Sortie",
     ready: "Prêt.",
-    saved: "Appliqué et enregistré dans les scripts boot !",
-    cleared: "Scripts de démarrage supprimés !",
-    empty: "Veuillez entrer un chemin valide !",
-    vb_empty: "Veuillez saisir les deux clés VBMeta !",
-    vb_filled: "Clés actuelles chargées dans les champs.",
-    running: "Exécution..."
+    empty_err: "Veuillez entrer une valeur valide !",
+    vb_filled: "Clés VBMeta actuelles remplies.",
+    boot_cleared: "Scripts Boot supprimés."
   },
   es: {
-    sec1: "Protección rápida y guardado al iniciar",
-    b_dirty: "Eliminar -dirty (+boot)",
-    b_mount: "Ocultar Mounts y Loops (+boot)",
-    b_vb: "Parche LineageOS y SEPolicy (+boot)",
-    b_prop: "Protección Boot, Xiaomi y Prop (+boot)",
-    sec_vb: "VBMeta Digest y Public Key personalizados",
-    ph_vb: "Hash hexadecimal de 64 caracteres...",
-    b_vbread: "Rellenar claves actuales",
-    b_vbsave: "Guardar claves VBMeta (+boot)",
-    sec2: "Detector global de montajes (PID 1)",
-    b_amall: "Auto-ocultar montajes de módulos (+boot)",
-    b_lm: "Listar montajes globales de módulos",
-    sec3: "Ocultar ruta / montaje personalizado",
-    ph: "/vendor/etc/audio_effects.xml u otro...",
-    b_ap: "Ocultar ruta (+boot)",
-    b_am: "Ocultar montaje (+boot)",
-    sec4: "Estado y gestión de script de arranque",
-    b_ver: "Versión SUSFS y Uname",
-    b_vchk: "Comprobar VBMeta Digest",
-    b_show: "Script de arranque guardado",
-    b_clr: "Eliminar script de arranque",
-    out: "Salida",
+    sec_quick: "Protección rápida y guardado en Boot",
+    btn_dirty: "Eliminar -dirty (+boot)",
+    btn_mounts: "Ocultar Mounts y Loops (+boot)",
+    btn_vbmeta: "VBMeta y LineageOS Fix (+boot)",
+    btn_props: "Guardia Boot, Xiaomi y Prop (+boot)",
+    sec_vb_custom: "VBMeta Digest y Clave Pública personalizados",
+    btn_fill_vb: "Rellenar claves actuales",
+    btn_save_vb: "Guardar claves VBMeta (+boot)",
+    sec_det: "Detector global de montajes (PID 1)",
+    btn_auto_mnt: "Auto-ocultar montajes de módulos (+boot)",
+    btn_list_mnt: "Listar montajes globales",
+    sec_custom: "Ocultar ruta / montaje personalizado",
+    ph_path: "/vendor/etc/audio_effects.xml u otro...",
+    btn_hide_path: "Ocultar ruta (+boot)",
+    btn_hide_mnt: "Ocultar montaje (+boot)",
+    sec_stat: "Estado y gestión de script Boot",
+    btn_ver: "Versión SUSFS y Uname",
+    btn_chk_vb: "Comprobar VBMeta Digest",
+    btn_show_boot: "Script Boot guardado",
+    btn_del_boot: "Eliminar script Boot",
+    sec_out: "Salida",
     ready: "Listo.",
-    saved: "¡Aplicado y guardado en los scripts de arranque!",
-    cleared: "¡Scripts de arranque eliminados!",
-    empty: "¡Introduce una ruta válida!",
-    vb_empty: "¡Introduce ambas claves VBMeta!",
-    vb_filled: "Claves actuales cargadas en los campos.",
-    running: "Ejecutando..."
+    empty_err: "¡Introduce un valor válido!",
+    vb_filled: "Claves VBMeta actuales rellenadas.",
+    boot_cleared: "Scripts Boot eliminados."
   },
   pt: {
-    sec1: "Proteção rápida e salvamento no Boot",
-    b_dirty: "Remover -dirty (+boot)",
-    b_mount: "Ocultar Mounts e Loops (+boot)",
-    b_vb: "Correção LineageOS e SEPolicy (+boot)",
-    b_prop: "Proteção Boot, Xiaomi e Prop (+boot)",
-    sec_vb: "VBMeta Digest e Public Key personalizados",
-    ph_vb: "Hash hexadecimal de 64 caracteres...",
-    b_vbread: "Preencher chaves atuais",
-    b_vbsave: "Salvar chaves VBMeta (+boot)",
-    sec2: "Detector global de montagens (PID 1)",
-    b_amall: "Auto-ocultar montagens módulos (+boot)",
-    b_lm: "Listar montagens globais módulos",
-    sec3: "Ocultar caminho / montagem personalizada",
-    ph: "/vendor/etc/audio_effects.xml ou outro...",
-    b_ap: "Ocultar caminho (+boot)",
-    b_am: "Ocultar montagem (+boot)",
-    sec4: "Status e gerenciamento de script boot",
-    b_ver: "Versão SUSFS e Uname",
-    b_vchk: "Verificar VBMeta Digest",
-    b_show: "Script de boot salvo",
-    b_clr: "Excluir script de boot",
-    out: "Saída",
+    sec_quick: "Proteção rápida e salvamento no Boot",
+    btn_dirty: "Remover -dirty (+boot)",
+    btn_mounts: "Ocultar Mounts e Loops (+boot)",
+    btn_vbmeta: "VBMeta e LineageOS Fix (+boot)",
+    btn_props: "Proteção Boot, Xiaomi e Prop (+boot)",
+    sec_vb_custom: "VBMeta Digest e Chave Pública personalizados",
+    btn_fill_vb: "Preencher chaves atuais",
+    btn_save_vb: "Salvar chaves VBMeta (+boot)",
+    sec_det: "Detector global de montagens (PID 1)",
+    btn_auto_mnt: "Auto-ocultar montagens de módulos (+boot)",
+    btn_list_mnt: "Listar montagens globais",
+    sec_custom: "Ocultar caminho / montagem personalizado",
+    ph_path: "/vendor/etc/audio_effects.xml ou outro...",
+    btn_hide_path: "Ocultar caminho (+boot)",
+    btn_hide_mnt: "Ocultar montagem (+boot)",
+    sec_stat: "Status e gerenciamento de script Boot",
+    btn_ver: "Versão SUSFS e Uname",
+    btn_chk_vb: "Verificar VBMeta Digest",
+    btn_show_boot: "Script Boot salvo",
+    btn_del_boot: "Excluir script Boot",
+    sec_out: "Saída",
     ready: "Pronto.",
-    saved: "Aplicado e salvo nos scripts de boot!",
-    cleared: "Scripts de boot excluídos!",
-    empty: "Digite um caminho válido!",
-    vb_empty: "Preencha ambas as chaves VBMeta!",
-    vb_filled: "Chaves atuais carregadas nos campos.",
-    running: "Executando..."
+    empty_err: "Insira um valor válido!",
+    vb_filled: "Chaves VBMeta atuais preenchidas.",
+    boot_cleared: "Scripts Boot excluídos."
   },
   it: {
-    sec1: "Protezione rapida e salvataggio Boot",
-    b_dirty: "Rimuovi -dirty (+boot)",
-    b_mount: "Nascondi Mount e Loop (+boot)",
-    b_vb: "Fix LineageOS e SEPolicy (+boot)",
-    b_prop: "Protezione Boot, Xiaomi e Prop (+boot)",
-    sec_vb: "VBMeta Digest e Public Key personalizzati",
-    ph_vb: "Hash esadecimale a 64 caratteri...",
-    b_vbread: "Compila chiavi attuali",
-    b_vbsave: "Salva chiavi VBMeta (+boot)",
-    sec2: "Rilevatore globale mount moduli (PID 1)",
-    b_amall: "Auto-nascondi mount moduli (+boot)",
-    b_lm: "Elenca mount globali moduli",
-    sec3: "Nascondi percorso / mount personalizzato",
-    ph: "/vendor/etc/audio_effects.xml o altro...",
-    b_ap: "Nascondi percorso (+boot)",
-    b_am: "Nascondi mount (+boot)",
-    sec4: "Stato e gestione script di avvio",
-    b_ver: "Versione SUSFS e Uname",
-    b_vchk: "Controlla VBMeta Digest",
-    b_show: "Script di avvio salvato",
-    b_clr: "Elimina script di avvio",
-    out: "Output",
+    sec_quick: "Protezione rapida e salvataggio Boot",
+    btn_dirty: "Rimuovi -dirty (+boot)",
+    btn_mounts: "Nascondi Mount e Loop (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Protezione Boot, Xiaomi & Prop (+boot)",
+    sec_vb_custom: "VBMeta Digest e Chiave Pubblica personalizzati",
+    btn_fill_vb: "Compila chiavi attuali",
+    btn_save_vb: "Salva chiavi VBMeta (+boot)",
+    sec_det: "Rilevatore globale mount (PID 1)",
+    btn_auto_mnt: "Auto-nascondi mount moduli (+boot)",
+    btn_list_mnt: "Elenca mount globali",
+    sec_custom: "Nascondi percorso / mount personalizzato",
+    ph_path: "/vendor/etc/audio_effects.xml o altro...",
+    btn_hide_path: "Nascondi percorso (+boot)",
+    btn_hide_mnt: "Nascondi mount (+boot)",
+    sec_stat: "Stato e gestione script Boot",
+    btn_ver: "Versione SUSFS e Uname",
+    btn_chk_vb: "Verifica VBMeta Digest",
+    btn_show_boot: "Script Boot salvato",
+    btn_del_boot: "Elimina script Boot",
+    sec_out: "Output",
     ready: "Pronto.",
-    saved: "Applicato e salvato negli script di avvio!",
-    cleared: "Script di avvio eliminati!",
-    empty: "Inserisci un percorso valido!",
-    vb_empty: "Inserisci entrambe le chiavi VBMeta!",
-    vb_filled: "Chiavi attuali caricate nei campi.",
-    running: "Esecuzione..."
+    empty_err: "Inserisci un valore valido!",
+    vb_filled: "Chiavi VBMeta attuali compilate.",
+    boot_cleared: "Script Boot eliminati."
   },
   ru: {
-    sec1: "Быстрая защита и сохранение в Boot",
-    b_dirty: "Убрать -dirty (+boot)",
-    b_mount: "Скрыть Mount и Loop (+boot)",
-    b_vb: "Фикс LineageOS и SEPolicy (+boot)",
-    b_prop: "Защита Boot, Xiaomi и Prop (+boot)",
-    sec_vb: "Свои ключи VBMeta Digest и Public Key",
-    ph_vb: "64-значный hex-хеш...",
-    b_vbread: "Заполнить текущие ключи",
-    b_vbsave: "Сохранить ключи VBMeta (+boot)",
-    sec2: "Глобальный детектор монтирований (PID 1)",
-    b_amall: "Авто-скрыть все mount модулей (+boot)",
-    b_lm: "Список глобальных mount модулей",
-    sec3: "Скрыть свой путь / точку монтирования",
-    ph: "/vendor/etc/audio_effects.xml или другое...",
-    b_ap: "Скрыть путь (+boot)",
-    b_am: "Скрыть mount (+boot)",
-    sec4: "Статус и управление boot-скриптом",
-    b_ver: "Версия SUSFS и Uname",
-    b_vchk: "Проверить VBMeta Digest",
-    b_show: "Сохранённый boot-скрипт",
-    b_clr: "Удалить boot-скрипт",
-    out: "Вывод",
+    sec_quick: "Быстрая защита и автозагрузка",
+    btn_dirty: "Убрать -dirty (+boot)",
+    btn_mounts: "Скрыть Mount и Loop (+boot)",
+    btn_vbmeta: "VBMeta и LineageOS Fix (+boot)",
+    btn_props: "Защита Boot, Xiaomi и Prop (+boot)",
+    sec_vb_custom: "Свои VBMeta Digest и Public Key",
+    btn_fill_vb: "Заполнить текущие ключи",
+    btn_save_vb: "Сохранить ключи VBMeta (+boot)",
+    sec_det: "Глобальный детектор монтирований (PID 1)",
+    btn_auto_mnt: "Авто-скрытие всех модулей (+boot)",
+    btn_list_mnt: "Список глобальных монтирований",
+    sec_custom: "Скрыть свой путь / монтирование",
+    ph_path: "/vendor/etc/audio_effects.xml или другое...",
+    btn_hide_path: "Скрыть путь (+boot)",
+    btn_hide_mnt: "Скрыть монтирование (+boot)",
+    sec_stat: "Статус и управление Boot-скриптом",
+    btn_ver: "Версия SUSFS и Uname",
+    btn_chk_vb: "Проверить VBMeta Digest",
+    btn_show_boot: "Сохраненный Boot-скрипт",
+    btn_del_boot: "Удалить Boot-скрипт",
+    sec_out: "Вывод",
     ready: "Готово.",
-    saved: "Применено и сохранено в boot-скрипты!",
-    cleared: "Boot-скрипты удалены!",
-    empty: "Введите корректный путь!",
-    vb_empty: "Введите оба ключа VBMeta!",
-    vb_filled: "Текущие ключи загружены в поля.",
-    running: "Выполнение..."
+    empty_err: "Введите корректное значение!",
+    vb_filled: "Текущие ключи VBMeta заполнены.",
+    boot_cleared: "Boot-скрипты удалены."
   },
   pl: {
-    sec1: "Szybka ochrona i zapis przy starcie",
-    b_dirty: "Usuń -dirty (+boot)",
-    b_mount: "Ukryj Mount i Loop (+boot)",
-    b_vb: "Poprawka LineageOS i SEPolicy (+boot)",
-    b_prop: "Ochrona Boot, Xiaomi i Prop (+boot)",
-    sec_vb: "Własne klucze VBMeta Digest i Public Key",
-    ph_vb: "64-znakowy hash hex...",
-    b_vbread: "Wypełnij obecne klucze",
-    b_vbsave: "Zapisz klucze VBMeta (+boot)",
-    sec2: "Globalny detektor montowań (PID 1)",
-    b_amall: "Auto-ukryj montowania modułów (+boot)",
-    b_lm: "Lista globalnych montowań modułów",
-    sec3: "Ukryj własną ścieżkę / montowanie",
-    ph: "/vendor/etc/audio_effects.xml lub inne...",
-    b_ap: "Ukryj ścieżkę (+boot)",
-    b_am: "Ukryj montowanie (+boot)",
-    sec4: "Status i zarządzanie skryptem boot",
-    b_ver: "Wersja SUSFS i Uname",
-    b_vchk: "Sprawdź VBMeta Digest",
-    b_show: "Zapisany skrypt boot",
-    b_clr: "Usuń skrypt boot",
-    out: "Wynik",
+    sec_quick: "Szybka ochrona i zapis przy starcie",
+    btn_dirty: "Usuń -dirty (+boot)",
+    btn_mounts: "Ukryj Mounty i Loopy (+boot)",
+    btn_vbmeta: "VBMeta i LineageOS Fix (+boot)",
+    btn_props: "Ochrona Boot, Xiaomi i Prop (+boot)",
+    sec_vb_custom: "Własny VBMeta Digest i Klucz Publiczny",
+    btn_fill_vb: "Wypełnij obecne klucze",
+    btn_save_vb: "Zapisz klucze VBMeta (+boot)",
+    sec_det: "Globalny detektor montowań (PID 1)",
+    btn_auto_mnt: "Auto-ukryj montowania modułów (+boot)",
+    btn_list_mnt: "Lista globalnych montowań",
+    sec_custom: "Ukryj własną ścieżkę / montowanie",
+    ph_path: "/vendor/etc/audio_effects.xml lub inne...",
+    btn_hide_path: "Ukryj ścieżkę (+boot)",
+    btn_hide_mnt: "Ukryj montowanie (+boot)",
+    sec_stat: "Status i zarządzanie skryptem Boot",
+    btn_ver: "Wersja SUSFS i Uname",
+    btn_chk_vb: "Sprawdź VBMeta Digest",
+    btn_show_boot: "Zapisany skrypt Boot",
+    btn_del_boot: "Usuń skrypt Boot",
+    sec_out: "Wynik",
     ready: "Gotowe.",
-    saved: "Zastosowano i zapisano w skryptach boot!",
-    cleared: "Skrypty boot usunięte!",
-    empty: "Wpisz poprawną ścieżkę!",
-    vb_empty: "Wpisz oba klucze VBMeta!",
-    vb_filled: "Obecne klucze załadowane do pól.",
-    running: "Wykonywanie..."
+    empty_err: "Wprowadź poprawną wartość!",
+    vb_filled: "Obecne klucze VBMeta wypełnione.",
+    boot_cleared: "Skrypty Boot usunięte."
   },
   tr: {
-    sec1: "Hızlı Koruma ve Açılışa Kaydetme",
-    b_dirty: "-dirty kaldır (+boot)",
-    b_mount: "Mount ve Loop gizle (+boot)",
-    b_vb: "LineageOS ve SEPolicy Düzelt (+boot)",
-    b_prop: "Boot, Xiaomi ve Prop Koruması (+boot)",
-    sec_vb: "Özel VBMeta Digest ve Public Key",
-    ph_vb: "64 karakterli hex hash...",
-    b_vbread: "Mevcut anahtarları doldur",
-    b_vbsave: "VBMeta anahtarlarını kaydet (+boot)",
-    sec2: "Genel Modül Bağlama Algılayıcı (PID 1)",
-    b_amall: "Tüm modül mountlarını oto-gizle (+boot)",
-    b_lm: "Genel modül mountlarını listele",
-    sec3: "Özel yol / mount gizle",
-    ph: "/vendor/etc/audio_effects.xml veya diğer...",
-    b_ap: "Yolu gizle (+boot)",
-    b_am: "Mount gizle (+boot)",
-    sec4: "Durum ve Boot Betiği Yönetimi",
-    b_ver: "SUSFS Sürümü ve Uname",
-    b_vchk: "VBMeta Digest Kontrol Et",
-    b_show: "Kayıtlı Boot Betiği",
-    b_clr: "Boot Betiğini Sil",
-    out: "Çıktı",
+    sec_quick: "Hızlı Koruma ve Önyükleme Kaydı",
+    btn_dirty: "-dirty kaldır (+boot)",
+    btn_mounts: "Mount ve Loop gizle (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS Fix (+boot)",
+    btn_props: "Boot, Xiaomi & Prop Koruması (+boot)",
+    sec_vb_custom: "Özel VBMeta Digest ve Genel Anahtar",
+    btn_fill_vb: "Mevcut anahtarları doldur",
+    btn_save_vb: "VBMeta anahtarlarını kaydet (+boot)",
+    sec_det: "Genel Modül-Mount Dedektörü (PID 1)",
+    btn_auto_mnt: "Tüm modül mountlarını gizle (+boot)",
+    btn_list_mnt: "Genel modül mountlarını listele",
+    sec_custom: "Özel yol / mount gizle",
+    ph_path: "/vendor/etc/audio_effects.xml veya diğer...",
+    btn_hide_path: "Yolu gizle (+boot)",
+    btn_hide_mnt: "Mount gizle (+boot)",
+    sec_stat: "Durum ve Boot Betiği Yönetimi",
+    btn_ver: "SUSFS Sürümü & Uname",
+    btn_chk_vb: "VBMeta Digest Kontrol Et",
+    btn_show_boot: "Kayıtlı Boot Betiği",
+    btn_del_boot: "Boot Betiğini Sil",
+    sec_out: "Çıktı",
     ready: "Hazır.",
-    saved: "Uygulandı ve boot betiklerine kaydedildi!",
-    cleared: "Boot betikleri silindi!",
-    empty: "Geçerli bir yol girin!",
-    vb_empty: "Her iki VBMeta anahtarını da girin!",
-    vb_filled: "Mevcut anahtarlar alanlara yüklendi.",
-    running: "Çalıştırılıyor..."
+    empty_err: "Geçerli bir değer girin!",
+    vb_filled: "Mevcut VBMeta anahtarları dolduruldu.",
+    boot_cleared: "Boot betikleri silindi."
   },
   ar: {
-    sec1: "الحماية السريعة والحفظ عند الإقلاع",
-    b_dirty: "إزالة -dirty (+boot)",
-    b_mount: "إخفاء Mount و Loop (+boot)",
-    b_vb: "إصلاح LineageOS و SEPolicy (+boot)",
-    b_prop: "حماية Boot و Xiaomi و Prop (+boot)",
-    sec_vb: "مفاتيح VBMeta Digest و Public Key المخصصة",
-    ph_vb: "تجزئة سداسية عشريّة من 64 حرفاً...",
-    b_vbread: "تعبئة المفاتيح الحالية",
-    b_vbsave: "حفظ مفاتيح VBMeta (+boot)",
-    sec2: "كاشف نقاط التحميل العام (PID 1)",
-    b_amall: "إخفاء تلقائي لتحميلات الوحدات (+boot)",
-    b_lm: "عرض تحميلات الوحدات العامة",
-    sec3: "إخفاء مسار / نقطة تحميل مخصصة",
-    ph: "/vendor/etc/audio_effects.xml أو غيره...",
-    b_ap: "إخفاء المسار (+boot)",
-    b_am: "إخفاء التحميل (+boot)",
-    sec4: "الحالة وإدارة سكربت الإقلاع",
-    b_ver: "إصدار SUSFS و Uname",
-    b_vchk: "فحص VBMeta Digest",
-    b_show: "سكربت الإقلاع المحفوظ",
-    b_clr: "حذف سكربت الإقلاع",
-    out: "المخرجات",
+    sec_quick: "الحماية السريعة وحفظ الإقلاع",
+    btn_dirty: "إزالة -dirty (+boot)",
+    btn_mounts: "إخفاء Mounts & Loops (+boot)",
+    btn_vbmeta: "إصلاح VBMeta و LineageOS (+boot)",
+    btn_props: "حماية Boot و Xiaomi (+boot)",
+    sec_vb_custom: "تخصيص VBMeta Digest والمفتاح العام",
+    btn_fill_vb: "ملء المفاتيح الحالية",
+    btn_save_vb: "حفظ مفاتيح VBMeta (+boot)",
+    sec_det: "كاشف تركيب الوحدات العام (PID 1)",
+    btn_auto_mnt: "إخفاء تلقائي لجميع الوحدات (+boot)",
+    btn_list_mnt: "عرض تركيبات الوحدات العامة",
+    sec_custom: "إخفاء مسار / تركيب مخصص",
+    ph_path: "/vendor/etc/audio_effects.xml أو غيره...",
+    btn_hide_path: "إخفاء المسار (+boot)",
+    btn_hide_mnt: "إخفاء التركيب (+boot)",
+    sec_stat: "الحالة وإدارة سكربت الإقلاع",
+    btn_ver: "إصدار SUSFS و Uname",
+    btn_chk_vb: "فحص VBMeta Digest",
+    btn_show_boot: "عرض سكربت الإقلاع المحفوظ",
+    btn_del_boot: "حذف سكربت الإقلاع",
+    sec_out: "المخرجات",
     ready: "جاهز.",
-    saved: "تم التطبيق والحفظ في سكربتات الإقلاع!",
-    cleared: "تم حذف سكربتات الإقلاع!",
-    empty: "يرجى إدخال مسار صحيح!",
-    vb_empty: "يرجى إدخال كلا مفتاحي VBMeta!",
-    vb_filled: "تم تحميل المفاتيح الحالية في الحقول.",
-    running: "جارٍ التنفيذ..."
+    empty_err: "يرجى إدخال قيمة صالحة!",
+    vb_filled: "تم ملء مفاتيح VBMeta الحالية.",
+    boot_cleared: "تم حذف سكربتات الإقلاع."
   },
   zh: {
-    sec1: "快速保护与开机自启保存",
-    b_dirty: "移除 -dirty (+boot)",
-    b_mount: "隐藏挂载与 Loop (+boot)",
-    b_vb: "LineageOS 与 SEPolicy 修复 (+boot)",
-    b_prop: "Boot、小米与属性保护 (+boot)",
-    sec_vb: "自定义 VBMeta Digest 与 Public Key",
-    ph_vb: "64位十六进制哈希值...",
-    b_vbread: "自动填入当前密钥",
-    b_vbsave: "保存 VBMeta 密钥 (+boot)",
-    sec2: "全局模块挂载检测器 (PID 1)",
-    b_amall: "自动隐藏所有模块挂载 (+boot)",
-    b_lm: "列出全局模块挂载",
-    sec3: "隐藏自定义路径 / 挂载",
-    ph: "/vendor/etc/audio_effects.xml 或其他...",
-    b_ap: "隐藏路径 (+boot)",
-    b_am: "隐藏挂载 (+boot)",
-    sec4: "状态与开机脚本管理",
-    b_ver: "SUSFS 版本与 Uname",
-    b_vchk: "检查 VBMeta Digest",
-    b_show: "已保存的开机脚本",
-    b_clr: "删除开机脚本",
-    out: "输出",
+    sec_quick: "快速保护与开机自启保存",
+    btn_dirty: "移除 -dirty (+boot)",
+    btn_mounts: "隐藏挂载与 Loop (+boot)",
+    btn_vbmeta: "VBMeta 与 LineageOS 修复 (+boot)",
+    btn_props: "Boot、小米与属性保护 (+boot)",
+    sec_vb_custom: "自定义 VBMeta Digest 与公钥",
+    btn_fill_vb: "填入当前密钥",
+    btn_save_vb: "保存 VBMeta 密钥 (+boot)",
+    sec_det: "全局模块挂载检测器 (PID 1)",
+    btn_auto_mnt: "自动隐藏所有模块挂载 (+boot)",
+    btn_list_mnt: "列出全局模块挂载",
+    sec_custom: "隐藏自定义路径 / 挂载",
+    ph_path: "/vendor/etc/audio_effects.xml 或其他...",
+    btn_hide_path: "隐藏路径 (+boot)",
+    btn_hide_mnt: "隐藏挂载 (+boot)",
+    sec_stat: "状态与开机脚本管理",
+    btn_ver: "SUSFS 版本与 Uname",
+    btn_chk_vb: "检查 VBMeta Digest",
+    btn_show_boot: "已保存的开机脚本",
+    btn_del_boot: "删除开机脚本",
+    sec_out: "输出",
     ready: "就绪。",
-    saved: "已应用并保存到开机脚本！",
-    cleared: "开机脚本已删除！",
-    empty: "请输入有效路径！",
-    vb_empty: "请输入两个 VBMeta 密钥！",
-    vb_filled: "当前密钥已填入输入框。",
-    running: "正在运行..."
+    empty_err: "请输入有效值！",
+    vb_filled: "已填入当前 VBMeta 密钥。",
+    boot_cleared: "开机脚本已删除。"
   },
-  zh_tw: {
-    sec1: "快速保護與開機自啟儲存",
-    b_dirty: "移除 -dirty (+boot)",
-    b_mount: "隱藏掛載與 Loop (+boot)",
-    b_vb: "LineageOS 與 SEPolicy 修復 (+boot)",
-    b_prop: "Boot、小米與屬性保護 (+boot)",
-    sec_vb: "自訂 VBMeta Digest 與 Public Key",
-    ph_vb: "64位元十六進位雜湊值...",
-    b_vbread: "自動填入目前金鑰",
-    b_vbsave: "儲存 VBMeta 金鑰 (+boot)",
-    sec2: "全域模組掛載偵測器 (PID 1)",
-    b_amall: "自動隱藏所有模組掛載 (+boot)",
-    b_lm: "列出全域模組掛載",
-    sec3: "隱藏自訂路徑 / 掛載",
-    ph: "/vendor/etc/audio_effects.xml 或其他...",
-    b_ap: "隱藏路徑 (+boot)",
-    b_am: "隱藏掛載 (+boot)",
-    sec4: "狀態與開機腳本管理",
-    b_ver: "SUSFS 版本與 Uname",
-    b_vchk: "檢查 VBMeta Digest",
-    b_show: "已儲存的開機腳本",
-    b_clr: "刪除開機腳本",
-    out: "輸出",
+  tw: {
+    sec_quick: "快速保護與開機自啟儲存",
+    btn_dirty: "移除 -dirty (+boot)",
+    btn_mounts: "隱藏掛載與 Loop (+boot)",
+    btn_vbmeta: "VBMeta 與 LineageOS 修復 (+boot)",
+    btn_props: "Boot、小米與屬性保護 (+boot)",
+    sec_vb_custom: "自訂 VBMeta Digest 與公鑰",
+    btn_fill_vb: "填入目前金鑰",
+    btn_save_vb: "儲存 VBMeta 金鑰 (+boot)",
+    sec_det: "全域模組掛載偵測器 (PID 1)",
+    btn_auto_mnt: "自動隱藏所有模組掛載 (+boot)",
+    btn_list_mnt: "列出全域模組掛載",
+    sec_custom: "隱藏自訂路徑 / 掛載",
+    ph_path: "/vendor/etc/audio_effects.xml 或其他...",
+    btn_hide_path: "隱藏路徑 (+boot)",
+    btn_hide_mnt: "隱藏掛載 (+boot)",
+    sec_stat: "狀態與開機腳本管理",
+    btn_ver: "SUSFS 版本與 Uname",
+    btn_chk_vb: "檢查 VBMeta Digest",
+    btn_show_boot: "已儲存的開機腳本",
+    btn_del_boot: "刪除開機腳本",
+    sec_out: "輸出",
     ready: "就緒。",
-    saved: "已套用並儲存至開機腳本！",
-    cleared: "開機腳本已刪除！",
-    empty: "請輸入有效路徑！",
-    vb_empty: "請輸入兩個 VBMeta 金鑰！",
-    vb_filled: "目前金鑰已填入欄位。",
-    running: "執行中..."
+    empty_err: "請輸入有效值！",
+    vb_filled: "已填入目前 VBMeta 金鑰。",
+    boot_cleared: "開機腳本已刪除。"
   },
   ja: {
-    sec1: "クイック保護と起動時保存",
-    b_dirty: "-dirty を削除 (+boot)",
-    b_mount: "マウントとLoopを隠す (+boot)",
-    b_vb: "LineageOS & SEPolicy 修正 (+boot)",
-    b_prop: "Boot・Xiaomi・Prop保護 (+boot)",
-    sec_vb: "カスタム VBMeta Digest & Public Key",
-    ph_vb: "64文字の16進ハッシュ...",
-    b_vbread: "現在のキーを自動入力",
-    b_vbsave: "VBMetaキーを保存 (+boot)",
-    sec2: "グローバルモジュールマウント検出 (PID 1)",
-    b_amall: "全モジュールマウント自動非表示 (+boot)",
-    b_lm: "グローバルモジュールマウント一覧",
-    sec3: "カスタムパス / マウントを隠す",
-    ph: "/vendor/etc/audio_effects.xml など...",
-    b_ap: "パスを隠す (+boot)",
-    b_am: "マウントを隠す (+boot)",
-    sec4: "ステータスと起動スクリプト管理",
-    b_ver: "SUSFS バージョン & Uname",
-    b_vchk: "VBMeta Digest を確認",
-    b_show: "保存済み起動スクリプト",
-    b_clr: "起動スクリプトを削除",
-    out: "出力",
+    sec_quick: "クイック保護と起動時保存",
+    btn_dirty: "-dirty を削除 (+boot)",
+    btn_mounts: "マウントとLoopを非表示 (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS 修正 (+boot)",
+    btn_props: "Boot・Xiaomi・プロパティ保護 (+boot)",
+    sec_vb_custom: "カスタム VBMeta Digest & 公開鍵",
+    btn_fill_vb: "現在のキーを入力",
+    btn_save_vb: "VBMeta キーを保存 (+boot)",
+    sec_det: "グローバルマウント検出 (PID 1)",
+    btn_auto_mnt: "全モジュールマウント自動非表示 (+boot)",
+    btn_list_mnt: "グローバルマウント一覧",
+    sec_custom: "カスタムパス / マウントを非表示",
+    ph_path: "/vendor/etc/audio_effects.xml など...",
+    btn_hide_path: "パスを非表示 (+boot)",
+    btn_hide_mnt: "マウントを非表示 (+boot)",
+    sec_stat: "ステータスと起動スクリプト管理",
+    btn_ver: "SUSFS バージョン & Uname",
+    btn_chk_vb: "VBMeta Digest 確認",
+    btn_show_boot: "保存済み起動スクリプト",
+    btn_del_boot: "起動スクリプト削除",
+    sec_out: "出力",
     ready: "準備完了。",
-    saved: "適用して起動スクリプトに保存しました！",
-    cleared: "起動スクリプトを削除しました！",
-    empty: "有効なパスを入力してください！",
-    vb_empty: "両方のVBMetaキーを入力してください！",
-    vb_filled: "現在のキーを入力欄に読み込みました。",
-    running: "実行中..."
+    empty_err: "有効な値を入力してください！",
+    vb_filled: "現在の VBMeta キーを入力しました。",
+    boot_cleared: "起動スクリプトを削除しました。"
   },
   ko: {
-    sec1: "빠른 보호 및 부팅 시 저장",
-    b_dirty: "-dirty 제거 (+boot)",
-    b_mount: "마운트 및 Loop 숨기기 (+boot)",
-    b_vb: "LineageOS 및 SEPolicy 수정 (+boot)",
-    b_prop: "Boot, 샤오미 및 Prop 보호 (+boot)",
-    sec_vb: "사용자 지정 VBMeta Digest 및 Public Key",
-    ph_vb: "64자리 16진수 해시...",
-    b_vbread: "현재 키 자동 채우기",
-    b_vbsave: "VBMeta 키 저장 (+boot)",
-    sec2: "전역 모듈 마운트 감지기 (PID 1)",
-    b_amall: "모든 모듈 마운트 자동 숨기기 (+boot)",
-    b_lm: "전역 모듈 마운트 목록",
-    sec3: "사용자 지정 경로 / 마운트 숨기기",
-    ph: "/vendor/etc/audio_effects.xml 또는 기타...",
-    b_ap: "경로 숨기기 (+boot)",
-    b_am: "마운트 숨기기 (+boot)",
-    sec4: "상태 및 부팅 스크립트 관리",
-    b_ver: "SUSFS 버전 및 Uname",
-    b_vchk: "VBMeta Digest 확인",
-    b_show: "저장된 부팅 스크립트",
-    b_clr: "부팅 스크립트 삭제",
-    out: "출력",
+    sec_quick: "빠른 보호 및 부팅 저장",
+    btn_dirty: "-dirty 제거 (+boot)",
+    btn_mounts: "마운트 및 Loop 숨기기 (+boot)",
+    btn_vbmeta: "VBMeta & LineageOS 수정 (+boot)",
+    btn_props: "Boot, Xiaomi & 속성 보호 (+boot)",
+    sec_vb_custom: "사용자 지정 VBMeta Digest 및 공개 키",
+    btn_fill_vb: "현재 키 채우기",
+    btn_save_vb: "VBMeta 키 저장 (+boot)",
+    sec_det: "전역 모듈 마운트 감지기 (PID 1)",
+    btn_auto_mnt: "모든 모듈 마운트 자동 숨기기 (+boot)",
+    btn_list_mnt: "전역 모듈 마운트 목록",
+    sec_custom: "사용자 지정 경로 / 마운트 숨기기",
+    ph_path: "/vendor/etc/audio_effects.xml 또는 기타...",
+    btn_hide_path: "경로 숨기기 (+boot)",
+    btn_hide_mnt: "마운트 숨기기 (+boot)",
+    sec_stat: "상태 및 부팅 스크립트 관리",
+    btn_ver: "SUSFS 버전 & Uname",
+    btn_chk_vb: "VBMeta Digest 확인",
+    btn_show_boot: "저장된 부팅 스크립트",
+    btn_del_boot: "부팅 스크립트 삭제",
+    sec_out: "출력",
     ready: "준비됨.",
-    saved: "적용 및 부팅 스크립트에 저장 완료!",
-    cleared: "부팅 스크립트가 삭제되었습니다!",
-    empty: "유효한 경로를 입력하세요!",
-    vb_empty: "두 VBMeta 키를 모두 입력하세요!",
-    vb_filled: "현재 키가 입력란에 로드되었습니다.",
-    running: "실행 중..."
+    empty_err: "유효한 값을 입력하세요!",
+    vb_filled: "현재 VBMeta 키가 입력되었습니다.",
+    boot_cleared: "부팅 스크립트가 삭제되었습니다."
   },
   hi: {
-    sec1: "त्वरित सुरक्षा और बूट सेव",
-    b_dirty: "-dirty हटाएं (+boot)",
-    b_mount: "माउंट और Loop छुपाएं (+boot)",
-    b_vb: "LineageOS और SEPolicy फिक्स (+boot)",
-    b_prop: "बूट, Xiaomi और Prop सुरक्षा (+boot)",
-    sec_vb: "कस्टम VBMeta Digest और Public Key",
-    ph_vb: "64-अक्षर हेक्स हैश...",
-    b_vbread: "वर्तमान कुंजियाँ भरें",
-    b_vbsave: "VBMeta कुंजियाँ सहेजें (+boot)",
-    sec2: "ग्लोबल मॉड्यूल-माउंट डिटेक्टर (PID 1)",
-    b_amall: "सभी मॉड्यूल-माउंट ऑटो-छुपाएं (+boot)",
-    b_lm: "ग्लोबल मॉड्यूल-माउंट सूची",
-    sec3: "कस्टम पथ / माउंट छुपाएं",
-    ph: "/vendor/etc/audio_effects.xml या अन्य...",
-    b_ap: "पथ छुपाएं (+boot)",
-    b_am: "माउंट छुपाएं (+boot)",
-    sec4: "स्थिति और बूट स्क्रिप्ट प्रबंधन",
-    b_ver: "SUSFS संस्करण और Uname",
-    b_vchk: "VBMeta Digest जांचें",
-    b_show: "सहेजी गई बूट स्क्रिप्ट",
-    b_clr: "बूट स्क्रिप्ट हटाएं",
-    out: "आउटपुट",
+    sec_quick: "त्वरित सुरक्षा और बूट सेव",
+    btn_dirty: "-dirty हटाएं (+boot)",
+    btn_mounts: "माउंट और लूप छिपाएं (+boot)",
+    btn_vbmeta: "VBMeta और LineageOS फिक्स (+boot)",
+    btn_props: "Boot, Xiaomi और प्रॉप गार्ड (+boot)",
+    sec_vb_custom: "कस्टम VBMeta Digest और पब्लिक की",
+    btn_fill_vb: "वर्तमान कुंजियाँ भरें",
+    btn_save_vb: "VBMeta कुंजियाँ सेव करें (+boot)",
+    sec_det: "ग्लोबल मॉड्यूल-माउंट डिटेक्टर (PID 1)",
+    btn_auto_mnt: "सभी मॉड्यूल माउंट ऑटो-छिपाएं (+boot)",
+    btn_list_mnt: "ग्लोबल मॉड्यूल माउंट सूची",
+    sec_custom: "कस्टम पथ / माउंट छिपाएं",
+    ph_path: "/vendor/etc/audio_effects.xml या अन्य...",
+    btn_hide_path: "पथ छिपाएं (+boot)",
+    btn_hide_mnt: "माउंट छिपाएं (+boot)",
+    sec_stat: "स्थिति और बूट स्क्रिप्ट प्रबंधन",
+    btn_ver: "SUSFS संस्करण और Uname",
+    btn_chk_vb: "VBMeta Digest जांचें",
+    btn_show_boot: "सेव की गई बूट स्क्रिप्ट",
+    btn_del_boot: "बूट स्क्रिप्ट हटाएं",
+    sec_out: "आउटपुट",
     ready: "तैयार।",
-    saved: "लागू किया गया और बूट स्क्रिप्ट में सहेजा गया!",
-    cleared: "बूट स्क्रिप्ट हटा दी गई!",
-    empty: "कृपया एक मान्य पथ दर्ज करें!",
-    vb_empty: "कृपया दोनों VBMeta कुंजियाँ दर्ज करें!",
-    vb_filled: "वर्तमान कुंजियाँ फ़ील्ड में लोड की गईं।",
-    running: "चल रहा है..."
+    empty_err: "कृपया मान्य मान दर्ज करें!",
+    vb_filled: "वर्तमान VBMeta कुंजियाँ भरी गईं।",
+    boot_cleared: "बूट स्क्रिप्ट हटा दी गईं।"
   },
   id: {
-    sec1: "Perlindungan Cepat & Simpan Boot",
-    b_dirty: "Hapus -dirty (+boot)",
-    b_mount: "Sembunyikan Mount & Loop (+boot)",
-    b_vb: "Perbaikan LineageOS & SEPolicy (+boot)",
-    b_prop: "Perlindungan Boot, Xiaomi & Prop (+boot)",
-    sec_vb: "VBMeta Digest & Public Key Kustom",
-    ph_vb: "Hash heksadesimal 64 karakter...",
-    b_vbread: "Isi Kunci Saat Ini",
-    b_vbsave: "Simpan Kunci VBMeta (+boot)",
-    sec2: "Detektor Mount Modul Global (PID 1)",
-    b_amall: "Auto-Sembunyikan Mount Modul (+boot)",
-    b_lm: "Daftar Mount Modul Global",
-    sec3: "Sembunyikan Path / Mount Kustom",
-    ph: "/vendor/etc/audio_effects.xml atau lainnya...",
-    b_ap: "Sembunyikan Path (+boot)",
-    b_am: "Sembunyikan Mount (+boot)",
-    sec4: "Status & Manajemen Skrip Boot",
-    b_ver: "Versi SUSFS & Uname",
-    b_vchk: "Periksa VBMeta Digest",
-    b_show: "Skrip Boot Tersimpan",
-    b_clr: "Hapus Skrip Boot",
-    out: "Keluaran",
+    sec_quick: "Perlindungan Cepat & Simpan Boot",
+    btn_dirty: "Hapus -dirty (+boot)",
+    btn_mounts: "Sembunyikan Mount & Loop (+boot)",
+    btn_vbmeta: "Perbaikan VBMeta & LineageOS (+boot)",
+    btn_props: "Pelindung Boot, Xiaomi & Prop (+boot)",
+    sec_vb_custom: "VBMeta Digest & Public Key Kustom",
+    btn_fill_vb: "Isi Kunci Saat Ini",
+    btn_save_vb: "Simpan Kunci VBMeta (+boot)",
+    sec_det: "Detektor Mount Modul Global (PID 1)",
+    btn_auto_mnt: "Sembunyikan Otomatis Semua Mount (+boot)",
+    btn_list_mnt: "Daftar Mount Modul Global",
+    sec_custom: "Sembunyikan Path / Mount Kustom",
+    ph_path: "/vendor/etc/audio_effects.xml atau lainnya...",
+    btn_hide_path: "Sembunyikan Path (+boot)",
+    btn_hide_mnt: "Sembunyikan Mount (+boot)",
+    sec_stat: "Status & Manajemen Skrip Boot",
+    btn_ver: "Versi SUSFS & Uname",
+    btn_chk_vb: "Periksa VBMeta Digest",
+    btn_show_boot: "Skrip Boot Tersimpan",
+    btn_del_boot: "Hapus Skrip Boot",
+    sec_out: "Keluaran",
     ready: "Siap.",
-    saved: "Diterapkan dan disimpan ke skrip boot!",
-    cleared: "Skrip boot dihapus!",
-    empty: "Masukkan path yang valid!",
-    vb_empty: "Masukkan kedua kunci VBMeta!",
-    vb_filled: "Kunci saat ini dimuat ke kolom.",
-    running: "Menjalankan..."
+    empty_err: "Masukkan nilai yang valid!",
+    vb_filled: "Kunci VBMeta saat ini telah diisi.",
+    boot_cleared: "Skrip boot telah dihapus."
   }
 };
 
-let curLang = 'hu';
+let curLang = "en";
 
 function setLang(l) {
-  if (!T[l]) l = 'en';
+  if (!T[l]) l = "en";
   curLang = l;
-  try { localStorage.setItem('susfs_lang', l); } catch(e) {}
-  document.getElementById('langSel').value = l;
-  document.body.dir = (l === 'ar') ? 'rtl' : 'ltr';
-  const d = T[l];
-  document.getElementById('t_sec1').textContent = d.sec1;
-  document.getElementById('b_dirty').textContent = d.b_dirty;
-  document.getElementById('b_mount').textContent = d.b_mount;
-  document.getElementById('b_vb').textContent = d.b_vb;
-  document.getElementById('b_prop').textContent = d.b_prop;
-  document.getElementById('t_sec_vb').textContent = d.sec_vb;
-  document.getElementById('vb_dig').placeholder = d.ph_vb;
-  document.getElementById('vb_pub').placeholder = d.ph_vb;
-  document.getElementById('b_vbread').textContent = d.b_vbread;
-  document.getElementById('b_vbsave').textContent = d.b_vbsave;
-  document.getElementById('t_sec2').textContent = d.sec2;
-  document.getElementById('b_amall').textContent = d.b_amall;
-  document.getElementById('b_lm').textContent = d.b_lm;
-  document.getElementById('t_sec3').textContent = d.sec3;
-  document.getElementById('customPath').placeholder = d.ph;
-  document.getElementById('b_ap').textContent = d.b_ap;
-  document.getElementById('b_am').textContent = d.b_am;
-  document.getElementById('t_sec4').textContent = d.sec4;
-  document.getElementById('b_ver').textContent = d.b_ver;
-  document.getElementById('b_vchk').textContent = d.b_vchk;
-  document.getElementById('b_show').textContent = d.b_show;
-  document.getElementById('b_clr').textContent = d.b_clr;
-  document.getElementById('t_out').textContent = d.out;
-  const outEl = document.getElementById('out');
-  if (Object.values(T).some(x => x.ready === outEl.textContent)) {
-    outEl.textContent = d.ready;
+  try { localStorage.setItem("susfs_lang", l); } catch (e) {}
+  document.getElementById("langSel").value = l;
+  document.body.dir = (l === "ar") ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (T[l][k]) el.textContent = T[l][k];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+    const k = el.getAttribute("data-i18n-ph");
+    if (T[l][k]) el.placeholder = T[l][k];
+  });
+  const out = document.getElementById("out");
+  if (Object.values(T).some(x => x.ready === out.textContent)) {
+    out.textContent = T[l].ready;
   }
 }
 
-(function initLang() {
-  let saved = null;
-  try { saved = localStorage.getItem('susfs_lang'); } catch(e) {}
-  if (saved && T[saved]) {
-    setLang(saved);
-    return;
-  }
-  const nav = (navigator.language || 'en').toLowerCase();
-  if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk')) setLang('zh_tw');
-  else {
-    const short = nav.split('-')[0];
-    setLang(T[short] ? short : 'en');
-  }
-})();
+function log(msg) {
+  document.getElementById("out").textContent = msg;
+}
 
-function exec(cmd) {
-  return new Promise((resolve) => {
-    if (typeof ksu !== 'undefined' && typeof ksu.exec === 'function') {
-      const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-      window[cb] = (errno, stdout, stderr) => {
-        delete window[cb];
-        resolve({ errno, stdout: (stdout || '').trim(), stderr: (stderr || '').trim() });
-      };
-      ksu.exec(cmd, '{}', cb);
-    } else {
-      resolve({ errno: 1, stdout: '', stderr: 'KernelSU WebUI API not available' });
-    }
+function execCmd(cmd, cb) {
+  if (typeof ksu !== "undefined" && typeof ksu.exec === "function") {
+    const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    window[cbName] = function(code, stdout, stderr) {
+      delete window[cbName];
+      if (cb) cb(code, stdout, stderr);
+    };
+    ksu.exec(cmd, "{}", cbName);
+  } else {
+    log("[Preview Mode] Command:\n" + cmd);
+  }
+}
+
+function rc(cmd, doneMsg) {
+  execCmd(cmd, (code, stdout, stderr) => {
+    const out = (stdout || "").trim();
+    const err = (stderr || "").trim();
+    if (out) log(out);
+    else if (err) log("ERR (" + code + "): " + err);
+    else log(doneMsg || ("OK (exit: " + code + ")"));
   });
 }
 
-async function rc(cmd) {
-  const out = document.getElementById('out');
-  out.textContent = T[curLang].running;
-  const r = await exec('PATH=/data/adb/ksu/bin:/data/adb/ap/bin:$PATH; ' + cmd);
-  out.textContent = r.stdout || r.stderr || ('Exit: ' + r.errno);
-  return r;
+function sv(line, delayed) {
+  const b64 = btoa(unescape(encodeURIComponent(line)));
+  const cmd1 = `mkdir -p /data/adb/post-fs-data.d /data/adb/service.d; L=$(echo "${b64}" | base64 -d); grep -qxF "$L" /data/adb/post-fs-data.d/susfs_custom.sh 2>/dev/null || echo "$L" >> /data/adb/post-fs-data.d/susfs_custom.sh; chmod 755 /data/adb/post-fs-data.d/susfs_custom.sh`;
+  const svcLine = delayed ? `(sleep 6; ${line}) &` : line;
+  const b64s = btoa(unescape(encodeURIComponent(svcLine)));
+  const cmd2 = `L2=$(echo "${b64s}" | base64 -d); grep -qxF "$L2" /data/adb/service.d/susfs_custom.sh 2>/dev/null || echo "$L2" >> /data/adb/service.d/susfs_custom.sh; chmod 755 /data/adb/service.d/susfs_custom.sh`;
+  execCmd(cmd1 + "; " + cmd2);
 }
 
-async function sv(cmd, msg) {
-  const esc = cmd.replace(/'/g, "'\''");
-  const scriptCmd = `
-    mkdir -p /data/adb/post-fs-data.d /data/adb/service.d
-    for f in /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh; do
-      [ ! -f "$f" ] && printf '#!/system/bin/sh\nPATH=/data/adb/ksu/bin:/data/adb/ap/bin:$PATH\n' > "$f"
-      chmod 755 "$f"
-      grep -Fq '${esc}' "$f" || printf '%s\n' '${esc}' >> "$f"
-    done
-  `;
-  await exec(scriptCmd);
-  const out = document.getElementById('out');
-  out.textContent = (msg ? msg + '\n' : '') + T[curLang].saved;
-}
-
-async function cu() {
+function cu() {
   const c = 'U=$(uname -r | sed "s/-dirty.*//"); V=$(uname -v); ksu_susfs set_uname "$U" "$V"';
-  const r = await rc(c);
-  await sv(c, r.stdout);
+  sv(c, false);
+  rc(c + '; uname -r');
 }
 
-async function hm() {
+function hm() {
   const c = 'ksu_susfs add_sus_mount /data/adb; ksu_susfs add_sus_mount /debug_ramdisk; ksu_susfs add_sus_mount /system/addon.d; ksu_susfs add_sus_path /system/addon.d; for d in /proc/fs/jbd2/loop* /proc/fs/ext4/loop*; do [ -e "$d" ] && ksu_susfs add_sus_path "$d"; done';
-  const r = await rc(c);
-  await sv(c, r.stdout);
+  sv(c, true);
+  rc(c);
 }
 
-async function vb() {
-  const c1 = 'for p in $(getprop | cut -d"]" -f1 | tr -d "[" | grep -E "^ro\.(lineage|modversion)"); do resetprop --delete "$p" >/dev/null 2>&1; done';
-  const c2 = 'for f in /product/overlay/*[Ll]ineage* /system/addon.d /system/etc/init/lineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
-  const c3 = 'mkdir -p /data/adb/susfs_clean; for f in /vendor/etc/selinux/vendor_sepolicy.cil /vendor/etc/selinux/vendor_file_contexts /system_ext/etc/selinux/system_ext_sepolicy.cil /system/etc/vintf/compatibility_matrix.device.xml; do if [ -f "$f" ] && grep -qi "lineage" "$f"; then b="/data/adb/susfs_clean/$(basename "$f")"; grep -vi "lineage" "$f" > "$b" && chmod 644 "$b" && chcon --reference="$f" "$b" 2>/dev/null && mount --bind "$b" "$f" && ksu_susfs add_sus_mount "$f"; fi; done';
-  const full = c1 + '; ' + c2 + '; ' + c3;
-  const r = await rc(full);
-  await sv(full, r.stdout);
+function vb() {
+  const c = 'for p in $(getprop | cut -d"]" -f1 | tr -d "[" | grep -E "^ro\.(lineage|modversion)"); do resetprop --delete "$p" >/dev/null 2>&1; done; for f in /product/overlay/*[Ll]ineage* /system/addon.d /system/etc/init/lineage*; do [ -e "$f" ] && ksu_susfs add_sus_path "$f"; done';
+  sv(c, false);
+  rc(c);
 }
 
-async function pr() {
-  const c = [
-    'resetprop -n ro.boot.verifiedbootstate green',
-    'resetprop -n ro.boot.flash.locked 1',
-    'resetprop -n ro.boot.vbmeta.device_state locked',
-    'resetprop -n ro.secureboot.lockstate locked',
-    'resetprop -n ro.boot.veritymode enforcing',
-    'resetprop -n ro.boot.selinux enforcing',
-    'resetprop -n ro.boot.warranty_bit 0',
-    'resetprop -n ro.warranty_bit 0',
-    'resetprop -n ro.debuggable 0',
-    'resetprop -n ro.force.debuggable 0',
-    'resetprop -n ro.secure 1',
-    'resetprop -n ro.adb.secure 1',
-    'resetprop -n ro.crypto.state encrypted',
-    'resetprop -n ro.build.type user',
-    'resetprop -n ro.build.tags release-keys',
-    'resetprop -n ro.oem_unlock_supported 0',
-    'resetprop -n sys.oem_unlock_allowed 0',
-    'resetprop -n ro.hardware.virtual_device 0',
-    'resetprop -n persist.sys.developer_options 0',
-    'resetprop -n persist.sys.dev_mode 0',
-    'resetprop -n persist.sys.debuggable 0',
-    '[ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown',
-    '[ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown',
-    'resetprop --delete ro.build.selinux >/dev/null 2>&1',
-    'sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline'
-  ].join('; ');
-  const r = await rc(c);
-  await sv(c, r.stdout);
+function pr() {
+  const c = 'resetprop -n ro.boot.verifiedbootstate green; resetprop -n ro.boot.flash.locked 1; resetprop -n ro.boot.vbmeta.device_state locked; resetprop -n ro.secureboot.lockstate locked; resetprop -n ro.boot.veritymode enforcing; resetprop -n ro.boot.selinux enforcing; resetprop -n ro.boot.warranty_bit 0; resetprop -n ro.warranty_bit 0; resetprop -n ro.debuggable 0; resetprop -n ro.force.debuggable 0; resetprop -n ro.secure 1; resetprop -n ro.adb.secure 1; resetprop -n ro.crypto.state encrypted; resetprop -n ro.build.type user; resetprop -n ro.build.tags release-keys; resetprop -n ro.oem_unlock_supported 0; resetprop -n sys.oem_unlock_allowed 0; resetprop -n ro.hardware.virtual_device 0; resetprop -n persist.sys.developer_options 0; resetprop -n persist.sys.dev_mode 0; resetprop -n persist.sys.debuggable 0; [ "$(getprop ro.bootmode)" = "recovery" ] && resetprop -n ro.bootmode unknown; [ "$(getprop ro.boot.bootmode)" = "recovery" ] && resetprop -n ro.boot.bootmode unknown; resetprop --delete ro.build.selinux >/dev/null 2>&1; sed "s/androidboot.verifiedbootstate=orange/androidboot.verifiedbootstate=green/g; s/androidboot.flash.locked=0/androidboot.flash.locked=1/g; s/androidboot.vbmeta.device_state=unlocked/androidboot.vbmeta.device_state=locked/g; s/androidboot.veritymode=disabled/androidboot.veritymode=enforcing/g" /proc/cmdline > /data/adb/fake_cmdline && ksu_susfs set_cmdline_or_bootconfig /data/adb/fake_cmdline';
+  sv(c, false);
+  rc(c);
 }
 
-async function readVb() {
-  const out = document.getElementById('out');
-  out.textContent = T[curLang].running;
-  const r1 = await exec('getprop ro.boot.vbmeta.digest');
-  const r2 = await exec('getprop ro.boot.vbmeta.public_key_digest');
-  if (r1.stdout && r1.stdout !== 'unknown') document.getElementById('vb_dig').value = r1.stdout;
-  if (r2.stdout && r2.stdout !== 'unknown') document.getElementById('vb_pub').value = r2.stdout;
-  out.textContent = T[curLang].vb_filled + '\ndigest: ' + (r1.stdout || 'empty') + '\npubkey: ' + (r2.stdout || 'empty');
+function fillVb() {
+  execCmd('echo "$(getprop ro.boot.vbmeta.digest)|$(getprop ro.boot.vbmeta.public_key_digest)"', (code, stdout) => {
+    const parts = (stdout || "").trim().split("|");
+    if (parts[0]) document.getElementById("vbDigest").value = parts[0];
+    if (parts[1]) document.getElementById("vbPubKey").value = parts[1];
+    log(T[curLang].vb_filled + "\ndigest: " + (parts[0] || "-") + "\npubkey: " + (parts[1] || "-"));
+  });
 }
 
-async function saveVb() {
-  const d = document.getElementById('vb_dig').value.trim().replace(/[^a-fA-F0-9]/g, '');
-  const p = document.getElementById('vb_pub').value.trim().replace(/[^a-fA-F0-9]/g, '');
-  if (!d || !p) {
-    document.getElementById('out').textContent = T[curLang].vb_empty;
-    return;
+function saveVb() {
+  const d = document.getElementById("vbDigest").value.trim();
+  const k = document.getElementById("vbPubKey").value.trim();
+  if (!d && !k) { log(T[curLang].empty_err); return; }
+  let cmds = [];
+  if (d) cmds.push(`resetprop -n ro.boot.vbmeta.digest "${d}"`);
+  if (k) cmds.push(`resetprop -n ro.boot.vbmeta.public_key_digest "${k}"`);
+  const full = cmds.join("; ");
+  sv(full, false);
+  rc(full);
+}
+
+function amAll() {
+  const c = 'for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; done';
+  sv(c, true);
+  rc(c + '; echo "Auto-hidden module mounts:"; grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u');
+}
+
+function lm() {
+  rc('grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u');
+}
+
+function ap() {
+  const p = document.getElementById("customPath").value.trim();
+  if (!p) { log(T[curLang].empty_err); return; }
+  const c = `ksu_susfs add_sus_path "${p}"`;
+  sv(c, true);
+  rc(c);
+}
+
+function am() {
+  const p = document.getElementById("customPath").value.trim();
+  if (!p) { log(T[curLang].empty_err); return; }
+  const c = `ksu_susfs add_sus_mount "${p}"`;
+  sv(c, true);
+  rc(c);
+}
+
+function st() {
+  rc('echo "SUSFS: $(ksu_susfs show version 2>/dev/null || echo v1.5.5)"; echo "Kernel: $(uname -r)"; echo "Build: $(uname -v)"');
+}
+
+function vk() {
+  rc('echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "pubkey: $(getprop ro.boot.vbmeta.public_key_digest)"');
+}
+
+function sp() {
+  rc('echo "=== post-fs-data.d ==="; cat /data/adb/post-fs-data.d/susfs_custom.sh 2>/dev/null || echo "(empty)"; echo ""; echo "=== service.d ==="; cat /data/adb/service.d/susfs_custom.sh 2>/dev/null || echo "(empty)"');
+}
+
+function clBoot() {
+  rc('rm -f /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh /data/adb/fake_cmdline; rm -rf /data/adb/susfs_clean', T[curLang].boot_cleared);
+}
+
+(function init() {
+  let saved = null;
+  try { saved = localStorage.getItem("susfs_lang"); } catch (e) {}
+  if (saved && T[saved]) {
+    setLang(saved);
+  } else {
+    const nav = (navigator.language || "en").slice(0, 2).toLowerCase();
+    setLang(T[nav] ? nav : "en");
   }
-  const c = `resetprop -n ro.boot.vbmeta.digest ${d}; resetprop -n ro.boot.vbmeta.public_key_digest ${p}`;
-  const r = await rc(c);
-  await sv(c, r.stdout);
-}
-
-async function amAll() {
-  const c = '(sleep 8; for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; done) &';
-  const runNow = 'for m in $(grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u); do ksu_susfs add_sus_mount "$m"; ksu_susfs add_sus_path "$m"; echo "$m"; done';
-  const r = await rc(runNow);
-  await sv(c, r.stdout);
-}
-
-async function lm() {
-  await rc('grep -E "/adb/modules|overlay|KSU|worker" /proc/1/mountinfo | cut -d" " -f5 | sort -u');
-}
-
-async function ap() {
-  const p = document.getElementById('customPath').value.trim();
-  if (!p) { document.getElementById('out').textContent = T[curLang].empty; return; }
-  const c = `(sleep 6; ksu_susfs add_sus_path "${p}") &`;
-  const r = await rc(`ksu_susfs add_sus_path "${p}"`);
-  await sv(c, r.stdout);
-}
-
-async function am() {
-  const p = document.getElementById('customPath').value.trim();
-  if (!p) { document.getElementById('out').textContent = T[curLang].empty; return; }
-  const c = `(sleep 6; ksu_susfs add_sus_mount "${p}"; ksu_susfs add_sus_path "${p}") &`;
-  const r = await rc(`ksu_susfs add_sus_mount "${p}"; ksu_susfs add_sus_path "${p}"`);
-  await sv(c, r.stdout);
-}
-
-async function sp() {
-  await rc('echo "SUSFS: $(ksu_susfs show version 2>/dev/null || echo unknown)"; echo "Uname: $(uname -r)"; echo "Build: $(uname -v)"');
-}
-
-async function vchk() {
-  await rc('echo "digest: $(getprop ro.boot.vbmeta.digest)"; echo "pubkey: $(getprop ro.boot.vbmeta.public_key_digest)"');
-}
-
-async function shBoot() {
-  await rc('echo "=== post-fs-data.d ==="; cat /data/adb/post-fs-data.d/susfs_custom.sh 2>/dev/null || echo "(üres)"; echo ""; echo "=== service.d ==="; cat /data/adb/service.d/susfs_custom.sh 2>/dev/null || echo "(üres)"');
-}
-
-async function clBoot() {
-  await exec('rm -f /data/adb/post-fs-data.d/susfs_custom.sh /data/adb/service.d/susfs_custom.sh');
-  document.getElementById('out').textContent = T[curLang].cleared;
-}
+})();
 </script>
 </body>
 </html>
