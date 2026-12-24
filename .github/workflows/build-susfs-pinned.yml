@@ -94,12 +94,4 @@ jobs:
                   pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
                   if pair_len < 4 or pos + 8 + pair_len > len(data):
                       break
-                  pair_id = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
-                  found_ids.append(hex(pair_id))
-                  pair_val = data[pos + 12 : pos + 8 + pair_len]
-                  if pair_id in (0x7109871A, 0xF05368C0, 0x1B93AD61):
-                      try:
-                          signers_len = struct.unpack("<I", pair_val[0:4])[0]
-                          off = 4
-                          while off + 4 <= 4 + signers_len:
-                              s_len = struct.unpack("<I", pair_val[off : off +
+                  pair_id =
