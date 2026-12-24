@@ -91,3 +91,75 @@ jobs:
           print(f"APK SIZE={size}, CERT_SHA256={cert_hash}")
 
           for rel in ("drivers/kernelsu/Makefile", "drivers/kernelsu/Kbuild"):
+              p = pathlib.Path(rel)
+              if p.exists():
+                  txt = p.read_text(encoding="utf-8")
+                  txt = re.sub(r"KSU_NEXT_MANAGER_SIZE\s*:=\s*\d+", f"KSU_NEXT_MANAGER_SIZE := {size}", txt)
+                  txt = re.sub(r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?', f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"', txt)
+                  p.write_text(txt, encoding="utf-8")
+          EOF
+
+      - name: Configure and Compile Kernel
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
+          scripts/config --file out/.config \
+            -e CONFIG_OVERLAY_FS \
+            -e CONFIG_KSU \
+            -e CONFIG_KSU_MANUAL_HOOK \
+            -d CONFIG_KSU_KPROBE_HOOKS
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep "CONFIG_KSU" out/.config || true
+          grep -q "CONFIG_KSU=y" out/.config || (echo "HIBA: CONFIG_KSU nincs bekapcsolva!" && exit 1)
+          make -j$(nproc) O=out ARCH=arm64 \
+            LLVM=1 LLVM_IAS=1 \
+            KCFLAGS="-Wno-declaration-after-statement" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image.gz dtbs
+
+      - name: Package AnyKernel3 ZIP
+        run: |
+          cd AnyKernel3
+          rm -rf .git modules patch ramdisk README.md
+          python3 - << 'EOF'
+          import pathlib, re
+
+          p = pathlib.Path("anykernel.sh")
+          txt = p.read_text(encoding="utf-8")
+
+          txt = re.sub(r"(?m)^device\.name1=.*$", "device.name1=apollo", txt)
+          txt = re.sub(r"(?m)^device\.name2=.*$", "device.name2=apollon", txt)
+          txt = re.sub(r"(?m)^device\.name3=.*$", "device.name3=", txt)
+          txt = re.sub(r"(?m)^device\.name4=.*$", "device.name4=", txt)
+
+          txt, n1 = re.subn(
+              r"(?mi)^(?![ \t]*#)(?:block|BLOCK)=.*$",
+              "BLOCK=/dev/block/bootdevice/by-name/boot;",
+              txt,
+          )
+          txt, n2 = re.subn(
+              r"(?mi)^(?![ \t]*#)(?:is_slot_device|IS_SLOT_DEVICE)=.*$",
+              "IS_SLOT_DEVICE=0;",
+              txt,
+          )
+
+          txt = re.sub(
+              r"(?ms)^[^\n]*init\.tuna\.rc.*?fstab\.tuna \"usbdisk\" fstab;\n?",
+              "",
+              txt,
+          )
+
+          print(f"Patched anykernel.sh: active BLOCK={n1}, active IS_SLOT_DEVICE={n2}")
+          p.write_text(txt, encoding="utf-8")
+          EOF
+          grep -nE 'device\.name|BLOCK=|IS_SLOT_DEVICE=' anykernel.sh || true
+          cp ../kernel/out/arch/arm64/boot/Image.gz .
+          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
+          zip -r9 ../KernelSU-Next-Apollo-LOS24-pinned.zip * -x .git\* README.md \*placeholder
+
+      - name: Upload Kernel ZIP
+        uses: actions/upload-artifact@v5
+        with:
+          name: KernelSU-Next-Apollo-LOS24-pinned
+          path: KernelSU-Next-Apollo-LOS24-pinned.zip
