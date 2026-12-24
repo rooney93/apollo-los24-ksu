@@ -133,6 +133,7 @@ jobs:
       - name: Configure and Compile Kernel with SUSFS
         run: |
           cd kernel
+          grep -n -C 5 "No hooks were defined" drivers/kernelsu/Kbuild || true
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
           scripts/config --file out/.config \
             -e CONFIG_OVERLAY_FS \
