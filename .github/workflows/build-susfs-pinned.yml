@@ -22,7 +22,7 @@ jobs:
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           git clone -b legacy "${MINE}/KernelSU-Next.git" ksu_src
           git clone -b kernel-4.19 "${MINE}/susfs4ksu.git" susfs
-          git clone --depth=1 "${MINE}/AnyKernel3.git" AnyKernel3
+          git clone --depth=1 -b master "${MINE}/AnyKernel3.git" AnyKernel3
 
       - name: Integrate KernelSU Next + SUSFS 4.19 + Manual Hooks
         run: |
