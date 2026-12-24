@@ -54,6 +54,27 @@ jobs:
             python3 ../apply_susfs.py
           fi
 
+          python3 - << 'PYEOF'
+          import pathlib, re
+          p = pathlib.Path("fs/namespace.c")
+          if p.exists():
+              txt = p.read_text(encoding="utf-8")
+              marker = "void susfs_run_try_umount_for_current_mnt_ns"
+              idx = txt.find(marker)
+              if idx != -1:
+                  depth = 0
+                  for ch in txt[:idx]:
+                      if ch == "{":
+                          depth += 1
+                      elif ch == "}":
+                          depth -= 1
+                  print(f"Brace depth before SUSFS functions in fs/namespace.c: {depth}")
+                  if depth > 0:
+                      txt = txt[:idx] + ("\n}" * depth) + "\n\n" + txt[idx:]
+                      p.write_text(txt, encoding="utf-8")
+                      print(f"Fixed brace depth by inserting {depth} closing brace(s).")
+          PYEOF
+
           python3 -c '
           import pathlib, re
           p = pathlib.Path("drivers/kernelsu/Kbuild")
@@ -138,13 +159,7 @@ jobs:
             KCFLAGS="-Wno-declaration-after-statement" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image.gz dtbs 2>&1 | tee /tmp/kbuild.log | grep -v "Broken pipe" || true
-          RC=${PIPESTATUS[0]}
-          if [ "$RC" -ne 0 ]; then
-            echo "=== FIRST REAL ERRORS (NO BROKEN PIPE) ==="
-            grep -n -C 2 -iE "(^|[^a-z])error:|undefined reference|No hooks were defined|Stop\." /tmp/kbuild.log | grep -v "Broken pipe" | head -n 40 || true
-            exit "$RC"
-          fi
+            Image.gz dtbs 2>&1 | tee /tmp/kbuild.log
 
       - name: Package AnyKernel3 SUSFS ZIP
         run: |
