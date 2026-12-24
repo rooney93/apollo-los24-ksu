@@ -38,7 +38,7 @@ jobs:
           python3 ../apply_susfs.py
 
           GH="https://github.com"
-          curl -fL "${GH}/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o /tmp/ksu_mgr.apk
+          curl -fL "https://github.com/rooney93/apollo-los24-ksu/releases/download/v1.0-apollo-los24/KernelSU_Next_v3.4.2_33355-release.apk" -o /tmp/ksu_mgr.apk
 
           python3 -c '
           import struct, hashlib, pathlib, re
