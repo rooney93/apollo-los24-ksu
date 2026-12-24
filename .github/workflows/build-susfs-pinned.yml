@@ -50,32 +50,45 @@ jobs:
           test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
 
           python3 - << 'EOF'
-          import hashlib, pathlib, re, struct
+          import hashlib, pathlib, re, struct, zipfile
 
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
-          idx = data.rfind(b"APK Sig Block 42")
-          assert idx != -1, "APK Signing Block nem talalhato!"
-          block_size = struct.unpack("<Q", data[idx - 8 : idx])[0]
-          block_start = idx + 16 - block_size
-          pos = block_start + 8
           cert_der = None
-          while pos < idx - 8:
-              pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
-              pair_id = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
-              pair_val = data[pos + 12 : pos + 8 + pair_len]
-              if pair_id in (0x7109871A, 0xF05368C0):
-                  s_len = struct.unpack("<I", pair_val[4:8])[0]
-                  signer = pair_val[8 : 8 + s_len]
-                  sd_len = struct.unpack("<I", signer[0:4])[0]
-                  signed_data = signer[4 : 4 + sd_len]
-                  digests_len = struct.unpack("<I", signed_data[0:4])[0]
-                  certs_off = 4 + digests_len
-                  first_cert_len = struct.unpack("<I", signed_data[certs_off : certs_off + 4])[0]
-                  cert_der = signed_data[certs_off + 4 : certs_off + 4 + first_cert_len]
-                  break
-              pos += 8 + pair_len
 
-          assert cert_der is not None, "Tanusitvany nem kinyerheto!"
+          magic = b"APK Sig Block 42"
+          idx = data.rfind(magic)
+          if idx != -1 and idx >= 8:
+              block_size = struct.unpack("<Q", data[idx - 8 : idx])[0]
+              block_start = idx + 16 - block_size
+              pos = block_start + 8
+              while pos < idx - 8:
+                  pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
+                  pair_id = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
+                  pair_val = data[pos + 12 : pos + 8 + pair_len]
+                  if pair_id in (0x7109871A, 0xF05368C0, 0x1B93AD61):
+                      try:
+                          s_len = struct.unpack("<I", pair_val[4:8])[0]
+                          signer = pair_val[8 : 8 + s_len]
+                          sd_len = struct.unpack("<I", signer[0:4])[0]
+                          signed_data = signer[4 : 4 + sd_len]
+                          digests_len = struct.unpack("<I", signed_data[0:4])[0]
+                          certs_off = 4 + digests_len
+                          first_cert_len = struct.unpack("<I", signed_data[certs_off : certs_off + 4])[0]
+                          cert_der = signed_data[certs_off + 4 : certs_off + 4 + first_cert_len]
+                          break
+                      except Exception:
+                          pass
+                  pos += 8 + pair_len
+
+          if cert_der is None:
+              with zipfile.ZipFile("/tmp/ksu_mgr.apk") as zf:
+                  cert_names = [
+                      n for n in zf.namelist()
+                      if n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC"))
+                  ]
+                  assert cert_names, "Tanusitvany nem kinyerheto (Signing Block es META-INF is ures)!"
+                  cert_der = zf.read(cert_names[0])
+
           cert_hash = hashlib.sha256(cert_der).hexdigest()
           size = len(data)
           print(f"APK SIZE={size}, CERT_SHA256={cert_hash}")
@@ -155,3 +168,4 @@ jobs:
         with:
           name: KernelSU-Next-SUSFS-Apollo-LOS24-pinned
           path: KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip
+```[cite: 16, 17]
