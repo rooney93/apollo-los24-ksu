@@ -54,44 +54,123 @@ jobs:
             python3 ../apply_susfs.py
           fi
 
-          python3 - << 'EOF'
+          python3 -c '
           import pathlib, re
           p = pathlib.Path("drivers/kernelsu/Kbuild")
           if p.exists():
-              txt = p.read_text(encoding="utf-8")
-              txt_new, n = re.subn(
-                  r'^([ \t]*\$\(error[^\n]*No hooks were defined[^\n]*\))$',
-                  r'# \1',
-                  txt,
-                  flags=re.M,
-              )
+              t = p.read_text(encoding="utf-8")
+              t2, n = re.subn(r"^([ \t]*\$\(error[^\n]*No hooks were defined[^\n]*\))$", r"# \1", t, flags=re.M)
               if n:
-                  p.write_text(txt_new, encoding="utf-8")
-                  print(f"Disabled 'No hooks were defined' check in Kbuild ({n} line).")
-              else:
-                  print("No hooks check line not found with standard pattern.")
-          EOF
+                  p.write_text(t2, encoding="utf-8")
+                  print(f"Disabled No hooks check ({n} line).")
+          '
 
           APK_URL="https://github.com/rooney93/apollo-los24-ksu/releases/download/v1.0-apollo-los24/KernelSU_Next_v3.4.2_33355-release.apk"
           curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
           test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
 
-          python3 - << 'EOF'
+          python3 - << 'PYEOF'
           import hashlib, pathlib, re, struct, zipfile
-
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
           size = len(data)
           cert_der = None
-          found_ids = []
-
-          magic = b"APK Sig Block 42"
-          idx = data.rfind(magic)
+          idx = data.rfind(b"APK Sig Block 42")
           if idx != -1 and idx >= 8:
-              block_size = struct.unpack("<Q", data[idx - 8 : idx])[0]
-              block_start = idx + 16 - block_size
-              pos = block_start + 8
+              bs = struct.unpack("<Q", data[idx - 8 : idx])[0]
+              pos = idx + 16 - bs + 8
               while pos < idx - 8 and pos + 12 <= len(data):
-                  pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
-                  if pair_len < 4 or pos + 8 + pair_len > len(data):
+                  pl = struct.unpack("<Q", data[pos : pos + 8])[0]
+                  if pl < 4 or pos + 8 + pl > len(data):
                       break
-                  pair_id =
+                  pid = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
+                  pv = data[pos + 12 : pos + 8 + pl]
+                  if pid in (0x7109871A, 0xF05368C0, 0x1B93AD61):
+                      try:
+                          sl = struct.unpack("<I", pv[4:8])[0]
+                          sn = pv[8 : 8 + sl]
+                          sdl = struct.unpack("<I", sn[0:4])[0]
+                          sd = sn[4 : 4 + sdl]
+                          dl = struct.unpack("<I", sd[0:4])[0]
+                          cl = struct.unpack("<I", sd[4 + dl : 8 + dl])[0]
+                          fcl = struct.unpack("<I", sd[8 + dl : 12 + dl])[0]
+                          cert_der = sd[12 + dl : 12 + dl + fcl]
+                          break
+                      except Exception:
+                          pass
+                  pos += 8 + pl
+          if cert_der is None:
+              with zipfile.ZipFile("/tmp/ksu_mgr.apk") as zf:
+                  df = [n for n in zf.namelist() if n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC"))]
+                  if df:
+                      cert_der = zf.read(df[0])
+          if cert_der is not None:
+              h = hashlib.sha256(cert_der).hexdigest()
+              print(f"APK SIZE={size} CERT_SHA256={h}")
+              for rel in ("drivers/kernelsu/Makefile", "drivers/kernelsu/Kbuild"):
+                  p = pathlib.Path(rel)
+                  if p.exists():
+                      t = p.read_text(encoding="utf-8")
+                      t = re.sub(r"KSU_NEXT_MANAGER_SIZE\s*:=\s*(?:0x[0-9a-fA-F]+|\d+)", f"KSU_NEXT_MANAGER_SIZE := {size}", t)
+                      t = re.sub(r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?', f'KSU_NEXT_MANAGER_HASH := "{h}"', t)
+                      p.write_text(t, encoding="utf-8")
+          else:
+              print("FIGYELEM: Tanusitvany nem kinyerheto, alapertelmezett ertekek maradnak.")
+          PYEOF
+
+      - name: Configure and Compile Kernel with SUSFS
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
+          scripts/config --file out/.config \
+            -e CONFIG_OVERLAY_FS \
+            -e CONFIG_KSU \
+            -e CONFIG_KSU_MANUAL_HOOK \
+            -d CONFIG_KSU_KPROBE_HOOKS \
+            -e CONFIG_KSU_SUSFS \
+            -d CONFIG_KSU_SUSFS_SUS_SU
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep -E "CONFIG_KSU|CONFIG_KSU_SUSFS" out/.config || true
+          grep -q "CONFIG_KSU_SUSFS=y" out/.config || exit 1
+
+          set -o pipefail
+          make -j$(nproc) O=out ARCH=arm64 \
+            LLVM=1 LLVM_IAS=1 \
+            KCFLAGS="-Wno-declaration-after-statement" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image.gz dtbs 2>&1 | tee /tmp/kbuild.log | grep -v "Broken pipe" || true
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" -ne 0 ]; then
+            echo "=== FIRST REAL ERRORS (NO BROKEN PIPE) ==="
+            grep -n -C 2 -iE "(^|[^a-z])error:|undefined reference|No hooks were defined|Stop\." /tmp/kbuild.log | grep -v "Broken pipe" | head -n 40 || true
+            exit "$RC"
+          fi
+
+      - name: Package AnyKernel3 SUSFS ZIP
+        run: |
+          cd AnyKernel3
+          rm -rf .git modules patch ramdisk README.md
+          python3 - << 'PYEOF'
+          import pathlib, re
+          p = pathlib.Path("anykernel.sh")
+          t = p.read_text(encoding="utf-8")
+          t = re.sub(r"(?m)^device\.name1=.*$", "device.name1=apollo", t)
+          t = re.sub(r"(?m)^device\.name2=.*$", "device.name2=apollon", t)
+          t = re.sub(r"(?m)^device\.name3=.*$", "device.name3=", t)
+          t = re.sub(r"(?m)^device\.name4=.*$", "device.name4=", t)
+          t, n1 = re.subn(r"(?mi)^(?![ \t]*#)(?:block|BLOCK)=.*$", "BLOCK=/dev/block/bootdevice/by-name/boot;", t)
+          t, n2 = re.subn(r"(?mi)^(?![ \t]*#)(?:is_slot_device|IS_SLOT_DEVICE)=.*$", "IS_SLOT_DEVICE=0;", t)
+          t = re.sub(r'(?ms)^[^\n]*init\.tuna\.rc.*?fstab\.tuna "usbdisk" fstab;\n?', "", t)
+          print(f"Patched anykernel.sh: BLOCK={n1}, IS_SLOT_DEVICE={n2}")
+          p.write_text(t, encoding="utf-8")
+          PYEOF
+          grep -nE 'device\.name|BLOCK=|IS_SLOT_DEVICE=' anykernel.sh || true
+          cp ../kernel/out/arch/arm64/boot/Image.gz .
+          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
+          zip -r9 ../KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip * -x .git\* README.md \*placeholder
+
+      - name: Upload SUSFS Kernel ZIP
+        uses: actions/upload-artifact@v5
+        with:
+          name: KernelSU-Next-SUSFS-Apollo-LOS24-pinned
+          path: KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip
