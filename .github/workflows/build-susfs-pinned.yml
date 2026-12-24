@@ -36,6 +36,7 @@ jobs:
           TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
           [ -z "$TARGET_COMMIT" ] && TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
           bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
+          test -d drivers/kernelsu || (echo "HIBA: drivers/kernelsu nem jott letre!" && exit 1)
 
           cp -r ../susfs/kernel_patches/fs/* fs/
           cp -r ../susfs/kernel_patches/include/* include/
@@ -114,8 +115,16 @@ jobs:
                   p = pathlib.Path(rel)
                   if p.exists():
                       txt = p.read_text(encoding="utf-8")
-                      txt = re.sub(r"KSU_NEXT_MANAGER_SIZE\s*:=\s*\d+", f"KSU_NEXT_MANAGER_SIZE := {size}", txt)
-                      txt = re.sub(r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?', f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"', txt)
+                      txt = re.sub(
+                          r"KSU_NEXT_MANAGER_SIZE\s*:=\s*(?:0x[0-9a-fA-F]+|\d+)",
+                          f"KSU_NEXT_MANAGER_SIZE := {size}",
+                          txt,
+                      )
+                      txt = re.sub(
+                          r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?',
+                          f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"',
+                          txt,
+                      )
                       p.write_text(txt, encoding="utf-8")
           else:
               print("FIGYELEM: Tanusitvany nem kinyerheto, a Makefile/Kbuild alapertelmezett ertekei maradnak.")
