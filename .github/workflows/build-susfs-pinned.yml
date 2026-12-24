@@ -93,12 +93,12 @@ jobs:
         run: |
           cd AnyKernel3
           rm -rf .git modules patch ramdisk README.md
-          sed -i 's/device.name1=.*/device.name1=apollo/' anykernel.sh
-          sed -i 's/device.name2=.*/device.name2=apollon/' anykernel.sh
-          sed -i 's/device.name3=.*/device.name3=/' anykernel.sh
-          sed -i 's/device.name4=.*/device.name4=/' anykernel.sh
-          sed -i 's|^BLOCK=.*|BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
-          sed -i 's|^IS_SLOT_DEVICE=.*|IS_SLOT_DEVICE=0;|' anykernel.sh
+          sed -i -E 's|^device\.name1=.*|device.name1=apollo|' anykernel.sh
+          sed -i -E 's|^device\.name2=.*|device.name2=apollon|' anykernel.sh
+          sed -i -E 's|^device\.name3=.*|device.name3=|' anykernel.sh
+          sed -i -E 's|^device\.name4=.*|device.name4=|' anykernel.sh
+          sed -i -E 's|^(#?[[:space:]]*)(block|BLOCK)=.*|\1BLOCK=/dev/block/bootdevice/by-name/boot;|' anykernel.sh
+          sed -i -E 's|^(#?[[:space:]]*)(is_slot_device|IS_SLOT_DEVICE)=.*|\1IS_SLOT_DEVICE=0;|' anykernel.sh
           sed -i '/init.tuna.rc/,/fstab.tuna "usbdisk" fstab;/d' anykernel.sh
           cp ../kernel/out/arch/arm64/boot/Image.gz .
           find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
