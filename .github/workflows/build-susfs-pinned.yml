@@ -133,7 +133,7 @@ jobs:
             -e CONFIG_KSU_SUSFS \
             -d CONFIG_KSU_SUSFS_SUS_SU
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep "CONFIG_KSU_SUSFS" out/.config || true
+          grep -E "CONFIG_KSU|CONFIG_KSU_SUSFS" out/.config || true
           grep -q "CONFIG_KSU_SUSFS=y" out/.config || exit 1
           make -j$(nproc) O=out ARCH=arm64 \
             LLVM=1 LLVM_IAS=1 \
