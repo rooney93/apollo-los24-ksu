@@ -35,14 +35,22 @@ jobs:
           cd kernel
           TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
           [ -z "$TARGET_COMMIT" ] && TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
+          echo "=== SELECTED COMMIT: $TARGET_COMMIT ==="
           bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
           test -d drivers/kernelsu || (echo "HIBA: drivers/kernelsu nem jott letre!" && exit 1)
+
+          if [ -f ../apply_hooks.py ]; then
+            echo "=== Applying manual KSU hooks (apply_hooks.py) ==="
+            python3 ../apply_hooks.py
+          fi
 
           cp -r ../susfs/kernel_patches/fs/* fs/
           cp -r ../susfs/kernel_patches/include/* include/
           patch -p1 --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
           rm -f *.rej fs/*.rej fs/*/*.rej include/linux/*.rej
+
           if [ -f ../apply_susfs.py ]; then
+            echo "=== Applying SUSFS 4.19 bridge & patches (apply_susfs.py) ==="
             python3 ../apply_susfs.py
           fi
 
@@ -133,7 +141,6 @@ jobs:
       - name: Configure and Compile Kernel with SUSFS
         run: |
           cd kernel
-          grep -n -C 5 "No hooks were defined" drivers/kernelsu/Kbuild || true
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
           scripts/config --file out/.config \
             -e CONFIG_OVERLAY_FS \
