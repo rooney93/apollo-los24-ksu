@@ -1,42 +1,157 @@
-- name: Package AnyKernel3 SUSFS ZIP
+name: Build Apollo LOS 24 KernelSU Next + SUSFS (Pinned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workflow repo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache curl flex git libssl-dev \
+            libelf-dev python3 zip unzip clang lld llvm
+
+      - name: Clone LineageOS 24.0 kernel and pinned mirrors (KernelSU-Next, SUSFS 4.19, AnyKernel3)
+        run: |
+          GH="https://github.com"
+          MINE="https://github.com/rooney93"
+          git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
+          git clone -b legacy "${MINE}/KernelSU-Next.git" ksu_src
+          git clone -b kernel-4.19 "${MINE}/susfs4ksu.git" susfs
+          git clone --depth=1 -b master "${MINE}/AnyKernel3.git" AnyKernel3
+          test -d AnyKernel3 && test -f AnyKernel3/anykernel.sh
+
+      - name: Integrate KernelSU Next + SUSFS 4.19 + Manual Hooks
+        run: |
+          cd kernel
+          TARGET_COMMIT=$(git -C ../ksu_src log --grep="port-dev-fixes" -n 1 --format="%H")
+          [ -z "$TARGET_COMMIT" ] && TARGET_COMMIT=$(git -C ../ksu_src rev-list -n 1 HEAD)
+          bash ../ksu_src/kernel/setup.sh "$TARGET_COMMIT"
+
+          cp -r ../susfs/kernel_patches/fs/* fs/
+          cp -r ../susfs/kernel_patches/include/* include/
+          patch -p1 --fuzz=3 < ../susfs/kernel_patches/50_add_susfs_in_kernel-4.19.patch || true
+          rm -f *.rej fs/*.rej fs/*/*.rej include/linux/*.rej
+          if [ -f ../apply_susfs.py ]; then
+            python3 ../apply_susfs.py
+          fi
+
+          APK_URL="https://github.com/rooney93/apollo-los24-ksu/releases/download/v1.0-apollo-los24/KernelSU_Next_v3.4.2_33355-release.apk"
+          curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
+          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
+
+          python3 - << 'EOF'
+          import hashlib, pathlib, re, struct
+
+          data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
+          idx = data.rfind(b"APK Sig Block 42")
+          assert idx != -1, "APK Signing Block nem talalhato!"
+          block_size = struct.unpack("<Q", data[idx - 8 : idx])[0]
+          block_start = idx + 16 - block_size
+          pos = block_start + 8
+          cert_der = None
+          while pos < idx - 8:
+              pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
+              pair_id = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
+              pair_val = data[pos + 12 : pos + 8 + pair_len]
+              if pair_id in (0x7109871A, 0xF05368C0):
+                  s_len = struct.unpack("<I", pair_val[4:8])[0]
+                  signer = pair_val[8 : 8 + s_len]
+                  sd_len = struct.unpack("<I", signer[0:4])[0]
+                  signed_data = signer[4 : 4 + sd_len]
+                  digests_len = struct.unpack("<I", signed_data[0:4])[0]
+                  certs_off = 4 + digests_len
+                  first_cert_len = struct.unpack("<I", signed_data[certs_off : certs_off + 4])[0]
+                  cert_der = signed_data[certs_off + 4 : certs_off + 4 + first_cert_len]
+                  break
+              pos += 8 + pair_len
+
+          assert cert_der is not None, "Tanusitvany nem kinyerheto!"
+          cert_hash = hashlib.sha256(cert_der).hexdigest()
+          size = len(data)
+          print(f"APK SIZE={size}, CERT_SHA256={cert_hash}")
+
+          for rel in ("drivers/kernelsu/Makefile", "drivers/kernelsu/Kbuild"):
+              p = pathlib.Path(rel)
+              if p.exists():
+                  txt = p.read_text(encoding="utf-8")
+                  txt = re.sub(r"KSU_NEXT_MANAGER_SIZE\s*:=\s*\d+", f"KSU_NEXT_MANAGER_SIZE := {size}", txt)
+                  txt = re.sub(r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?', f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"', txt)
+                  p.write_text(txt, encoding="utf-8")
+          EOF
+
+      - name: Configure and Compile Kernel with SUSFS
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
+          scripts/config --file out/.config \
+            -e CONFIG_OVERLAY_FS \
+            -e CONFIG_KSU \
+            -e CONFIG_KSU_MANUAL_HOOK \
+            -d CONFIG_KSU_KPROBE_HOOKS \
+            -e CONFIG_KSU_SUSFS \
+            -d CONFIG_KSU_SUSFS_SUS_SU
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep "CONFIG_KSU_SUSFS" out/.config || true
+          grep -q "CONFIG_KSU_SUSFS=y" out/.config || exit 1
+          make -j$(nproc) O=out ARCH=arm64 \
+            LLVM=1 LLVM_IAS=1 \
+            KCFLAGS="-Wno-declaration-after-statement" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image.gz dtbs
+
+      - name: Package AnyKernel3 SUSFS ZIP
         run: |
           cd AnyKernel3
           rm -rf .git modules patch ramdisk README.md
           python3 - << 'EOF'
-          import re, pathlib
+          import pathlib, re
 
           p = pathlib.Path("anykernel.sh")
           txt = p.read_text(encoding="utf-8")
 
-          # Eszköznevek
           txt = re.sub(r"(?m)^device\.name1=.*$", "device.name1=apollo", txt)
           txt = re.sub(r"(?m)^device\.name2=.*$", "device.name2=apollon", txt)
           txt = re.sub(r"(?m)^device\.name3=.*$", "device.name3=", txt)
           txt = re.sub(r"(?m)^device\.name4=.*$", "device.name4=", txt)
 
-          # BLOCK és IS_SLOT_DEVICE (kis-/nagybetű és kommentelt sorok kezelése)
           txt, n1 = re.subn(
-              r"(?mi)^([ \t]*#?[ \t]*)(?:block|BLOCK)=.*$",
-              r"BLOCK=/dev/block/bootdevice/by-name/boot;",
+              r"(?mi)^(?![ \t]*#)(?:block|BLOCK)=.*$",
+              "BLOCK=/dev/block/bootdevice/by-name/boot;",
               txt,
           )
           txt, n2 = re.subn(
-              r"(?mi)^([ \t]*#?[ \t]*)(?:is_slot_device|IS_SLOT_DEVICE)=.*$",
-              r"IS_SLOT_DEVICE=0;",
+              r"(?mi)^(?![ \t]*#)(?:is_slot_device|IS_SLOT_DEVICE)=.*$",
+              "IS_SLOT_DEVICE=0;",
               txt,
           )
 
-          # Régi tuna fstab blokk törlése, ha létezik
           txt = re.sub(
               r"(?ms)^[^\n]*init\.tuna\.rc.*?fstab\.tuna \"usbdisk\" fstab;\n?",
               "",
               txt,
           )
 
-          print(f"Patched anykernel.sh: BLOCK={n1}, IS_SLOT_DEVICE={n2}")
+          print(f"Patched anykernel.sh: active BLOCK={n1}, active IS_SLOT_DEVICE={n2}")
           p.write_text(txt, encoding="utf-8")
           EOF
           grep -nE 'device\.name|BLOCK=|IS_SLOT_DEVICE=' anykernel.sh || true
           cp ../kernel/out/arch/arm64/boot/Image.gz .
           find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
           zip -r9 ../KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip * -x .git\* README.md \*placeholder
+
+      - name: Upload SUSFS Kernel ZIP
+        uses: actions/upload-artifact@v5
+        with:
+          name: KernelSU-Next-SUSFS-Apollo-LOS24-pinned
+          path: KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip
