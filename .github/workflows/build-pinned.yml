@@ -21,7 +21,7 @@ jobs:
           MINE="https://github.com/rooney93"
           git clone --depth=1 -b lineage-24.0 "${GH}/LineageOS/android_kernel_xiaomi_sm8250.git" kernel
           git clone -b legacy "${MINE}/KernelSU-Next.git" ksu_src
-          git clone --depth=1 -b master "${MINE}/AnyKernel3.git" AnyKernel33
+          git clone --depth=1 -b master "${MINE}/AnyKernel3.git" AnyKernel3
 
       - name: Integrate KernelSU Next (Universal LOS 24 + ksu_recheck_ksud Fix) & Apply Hooks
         run: |
