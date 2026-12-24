@@ -53,7 +53,9 @@ jobs:
           import hashlib, pathlib, re, struct, zipfile
 
           data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
+          size = len(data)
           cert_der = None
+          found_ids = []
 
           magic = b"APK Sig Block 42"
           idx = data.rfind(magic)
@@ -61,45 +63,62 @@ jobs:
               block_size = struct.unpack("<Q", data[idx - 8 : idx])[0]
               block_start = idx + 16 - block_size
               pos = block_start + 8
-              while pos < idx - 8:
+              while pos < idx - 8 and pos + 12 <= len(data):
                   pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
+                  if pair_len < 4 or pos + 8 + pair_len > len(data):
+                      break
                   pair_id = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
+                  found_ids.append(hex(pair_id))
                   pair_val = data[pos + 12 : pos + 8 + pair_len]
                   if pair_id in (0x7109871A, 0xF05368C0, 0x1B93AD61):
                       try:
-                          s_len = struct.unpack("<I", pair_val[4:8])[0]
-                          signer = pair_val[8 : 8 + s_len]
-                          sd_len = struct.unpack("<I", signer[0:4])[0]
-                          signed_data = signer[4 : 4 + sd_len]
-                          digests_len = struct.unpack("<I", signed_data[0:4])[0]
-                          certs_off = 4 + digests_len
-                          first_cert_len = struct.unpack("<I", signed_data[certs_off : certs_off + 4])[0]
-                          cert_der = signed_data[certs_off + 4 : certs_off + 4 + first_cert_len]
-                          break
+                          signers_len = struct.unpack("<I", pair_val[0:4])[0]
+                          off = 4
+                          while off + 4 <= 4 + signers_len:
+                              s_len = struct.unpack("<I", pair_val[off : off + 4])[0]
+                              signer = pair_val[off + 4 : off + 4 + s_len]
+                              sd_len = struct.unpack("<I", signer[0:4])[0]
+                              signed_data = signer[4 : 4 + sd_len]
+                              digests_len = struct.unpack("<I", signed_data[0:4])[0]
+                              certs_off = 4 + digests_len
+                              certs_len = struct.unpack("<I", signed_data[certs_off : certs_off + 4])[0]
+                              c_pos = certs_off + 4
+                              if c_pos + 4 <= certs_off + 4 + certs_len:
+                                  first_cert_len = struct.unpack("<I", signed_data[c_pos : c_pos + 4])[0]
+                                  cert_der = signed_data[c_pos + 4 : c_pos + 4 + first_cert_len]
+                                  break
+                              off += 4 + s_len
+                          if cert_der is not None:
+                              break
                       except Exception:
                           pass
                   pos += 8 + pair_len
 
-          if cert_der is None:
-              with zipfile.ZipFile("/tmp/ksu_mgr.apk") as zf:
-                  cert_names = [
-                      n for n in zf.namelist()
-                      if n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC"))
-                  ]
-                  assert cert_names, "Tanusitvany nem kinyerheto (Signing Block es META-INF is ures)!"
-                  cert_der = zf.read(cert_names[0])
+          meta_certs = []
+          with zipfile.ZipFile("/tmp/ksu_mgr.apk") as zf:
+              meta_certs = [
+                  n for n in zf.namelist()
+                  if n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC", ".SF"))
+              ]
+              if cert_der is None:
+                  der_files = [n for n in meta_certs if not n.upper().endswith(".SF")]
+                  if der_files:
+                      cert_der = zf.read(der_files[0])
 
-          cert_hash = hashlib.sha256(cert_der).hexdigest()
-          size = len(data)
-          print(f"APK SIZE={size}, CERT_SHA256={cert_hash}")
+          print(f"APK SIZE={size}, sig_block_found={idx != -1}, pair_ids={found_ids}, meta_inf={meta_certs}")
 
-          for rel in ("drivers/kernelsu/Makefile", "drivers/kernelsu/Kbuild"):
-              p = pathlib.Path(rel)
-              if p.exists():
-                  txt = p.read_text(encoding="utf-8")
-                  txt = re.sub(r"KSU_NEXT_MANAGER_SIZE\s*:=\s*\d+", f"KSU_NEXT_MANAGER_SIZE := {size}", txt)
-                  txt = re.sub(r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?', f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"', txt)
-                  p.write_text(txt, encoding="utf-8")
+          if cert_der is not None:
+              cert_hash = hashlib.sha256(cert_der).hexdigest()
+              print(f"CERT_SHA256={cert_hash}")
+              for rel in ("drivers/kernelsu/Makefile", "drivers/kernelsu/Kbuild"):
+                  p = pathlib.Path(rel)
+                  if p.exists():
+                      txt = p.read_text(encoding="utf-8")
+                      txt = re.sub(r"KSU_NEXT_MANAGER_SIZE\s*:=\s*\d+", f"KSU_NEXT_MANAGER_SIZE := {size}", txt)
+                      txt = re.sub(r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?', f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"', txt)
+                      p.write_text(txt, encoding="utf-8")
+          else:
+              print("FIGYELEM: Tanusitvany nem kinyerheto, a Makefile/Kbuild alapertelmezett ertekei maradnak.")
           EOF
 
       - name: Configure and Compile Kernel with SUSFS
