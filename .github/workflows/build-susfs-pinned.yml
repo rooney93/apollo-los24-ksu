@@ -168,4 +168,3 @@ jobs:
         with:
           name: KernelSU-Next-SUSFS-Apollo-LOS24-pinned
           path: KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip
-```[cite: 16, 17]
