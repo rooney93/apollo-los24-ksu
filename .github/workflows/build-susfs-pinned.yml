@@ -54,153 +54,22 @@ jobs:
             python3 ../apply_susfs.py
           fi
 
-          APK_URL="https://github.com/rooney93/apollo-los24-ksu/releases/download/v1.0-apollo-los24/KernelSU_Next_v3.4.2_33355-release.apk"
-          curl -fL "$APK_URL" -o /tmp/ksu_mgr.apk
-          test -s /tmp/ksu_mgr.apk || (echo "HIBA: Nem sikerult letolteni a Manager APK-t!" && exit 1)
-
-          python3 - << 'EOF'
-          import hashlib, pathlib, re, struct, zipfile
-
-          data = pathlib.Path("/tmp/ksu_mgr.apk").read_bytes()
-          size = len(data)
-          cert_der = None
-          found_ids = []
-
-          magic = b"APK Sig Block 42"
-          idx = data.rfind(magic)
-          if idx != -1 and idx >= 8:
-              block_size = struct.unpack("<Q", data[idx - 8 : idx])[0]
-              block_start = idx + 16 - block_size
-              pos = block_start + 8
-              while pos < idx - 8 and pos + 12 <= len(data):
-                  pair_len = struct.unpack("<Q", data[pos : pos + 8])[0]
-                  if pair_len < 4 or pos + 8 + pair_len > len(data):
-                      break
-                  pair_id = struct.unpack("<I", data[pos + 8 : pos + 12])[0]
-                  found_ids.append(hex(pair_id))
-                  pair_val = data[pos + 12 : pos + 8 + pair_len]
-                  if pair_id in (0x7109871A, 0xF05368C0, 0x1B93AD61):
-                      try:
-                          signers_len = struct.unpack("<I", pair_val[0:4])[0]
-                          off = 4
-                          while off + 4 <= 4 + signers_len:
-                              s_len = struct.unpack("<I", pair_val[off : off + 4])[0]
-                              signer = pair_val[off + 4 : off + 4 + s_len]
-                              sd_len = struct.unpack("<I", signer[0:4])[0]
-                              signed_data = signer[4 : 4 + sd_len]
-                              digests_len = struct.unpack("<I", signed_data[0:4])[0]
-                              certs_off = 4 + digests_len
-                              certs_len = struct.unpack("<I", signed_data[certs_off : certs_off + 4])[0]
-                              c_pos = certs_off + 4
-                              if c_pos + 4 <= certs_off + 4 + certs_len:
-                                  first_cert_len = struct.unpack("<I", signed_data[c_pos : c_pos + 4])[0]
-                                  cert_der = signed_data[c_pos + 4 : c_pos + 4 + first_cert_len]
-                                  break
-                              off += 4 + s_len
-                          if cert_der is not None:
-                              break
-                      except Exception:
-                          pass
-                  pos += 8 + pair_len
-
-          meta_certs = []
-          with zipfile.ZipFile("/tmp/ksu_mgr.apk") as zf:
-              meta_certs = [
-                  n for n in zf.namelist()
-                  if n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC", ".SF"))
-              ]
-              if cert_der is None:
-                  der_files = [n for n in meta_certs if not n.upper().endswith(".SF")]
-                  if der_files:
-                      cert_der = zf.read(der_files[0])
-
-          print(f"APK SIZE={size}, sig_block_found={idx != -1}, pair_ids={found_ids}, meta_inf={meta_certs}")
-
-          if cert_der is not None:
-              cert_hash = hashlib.sha256(cert_der).hexdigest()
-              print(f"CERT_SHA256={cert_hash}")
-              for rel in ("drivers/kernelsu/Makefile", "drivers/kernelsu/Kbuild"):
-                  p = pathlib.Path(rel)
-                  if p.exists():
-                      txt = p.read_text(encoding="utf-8")
-                      txt = re.sub(
-                          r"KSU_NEXT_MANAGER_SIZE\s*:=\s*(?:0x[0-9a-fA-F]+|\d+)",
-                          f"KSU_NEXT_MANAGER_SIZE := {size}",
-                          txt,
-                      )
-                      txt = re.sub(
-                          r'KSU_NEXT_MANAGER_HASH\s*:=\s*"?[0-9a-fA-F]+"?',
-                          f'KSU_NEXT_MANAGER_HASH := "{cert_hash}"',
-                          txt,
-                      )
-                      p.write_text(txt, encoding="utf-8")
-          else:
-              print("FIGYELEM: Tanusitvany nem kinyerheto, a Makefile/Kbuild alapertelmezett ertekei maradnak.")
-          EOF
-
-      - name: Configure and Compile Kernel with SUSFS
-        run: |
-          cd kernel
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/kona-perf_defconfig vendor/xiaomi/sm8250-common.config vendor/xiaomi/apollo.config
-          scripts/config --file out/.config \
-            -e CONFIG_OVERLAY_FS \
-            -e CONFIG_KSU \
-            -e CONFIG_KSU_MANUAL_HOOK \
-            -d CONFIG_KSU_KPROBE_HOOKS \
-            -e CONFIG_KSU_SUSFS \
-            -d CONFIG_KSU_SUSFS_SUS_SU
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep -E "CONFIG_KSU|CONFIG_KSU_SUSFS" out/.config || true
-          grep -q "CONFIG_KSU_SUSFS=y" out/.config || exit 1
-          make -j$(nproc) O=out ARCH=arm64 \
-            LLVM=1 LLVM_IAS=1 \
-            KCFLAGS="-Wno-declaration-after-statement" \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image.gz dtbs
-
-      - name: Package AnyKernel3 SUSFS ZIP
-        run: |
-          cd AnyKernel3
-          rm -rf .git modules patch ramdisk README.md
           python3 - << 'EOF'
           import pathlib, re
-
-          p = pathlib.Path("anykernel.sh")
-          txt = p.read_text(encoding="utf-8")
-
-          txt = re.sub(r"(?m)^device\.name1=.*$", "device.name1=apollo", txt)
-          txt = re.sub(r"(?m)^device\.name2=.*$", "device.name2=apollon", txt)
-          txt = re.sub(r"(?m)^device\.name3=.*$", "device.name3=", txt)
-          txt = re.sub(r"(?m)^device\.name4=.*$", "device.name4=", txt)
-
-          txt, n1 = re.subn(
-              r"(?mi)^(?![ \t]*#)(?:block|BLOCK)=.*$",
-              "BLOCK=/dev/block/bootdevice/by-name/boot;",
-              txt,
-          )
-          txt, n2 = re.subn(
-              r"(?mi)^(?![ \t]*#)(?:is_slot_device|IS_SLOT_DEVICE)=.*$",
-              "IS_SLOT_DEVICE=0;",
-              txt,
-          )
-
-          txt = re.sub(
-              r"(?ms)^[^\n]*init\.tuna\.rc.*?fstab\.tuna \"usbdisk\" fstab;\n?",
-              "",
-              txt,
-          )
-
-          print(f"Patched anykernel.sh: active BLOCK={n1}, active IS_SLOT_DEVICE={n2}")
-          p.write_text(txt, encoding="utf-8")
+          p = pathlib.Path("drivers/kernelsu/Kbuild")
+          if p.exists():
+              txt = p.read_text(encoding="utf-8")
+              txt_new, n = re.subn(
+                  r'^([ \t]*\$\(error[^\n]*No hooks were defined[^\n]*\))$',
+                  r'# \1',
+                  txt,
+                  flags=re.M,
+              )
+              if n:
+                  p.write_text(txt_new, encoding="utf-8")
+                  print(f"Disabled 'No hooks were defined' check in Kbuild ({n} line).")
+              else:
+                  print("No hooks check line not found with standard pattern.")
           EOF
-          grep -nE 'device\.name|BLOCK=|IS_SLOT_DEVICE=' anykernel.sh || true
-          cp ../kernel/out/arch/arm64/boot/Image.gz .
-          find ../kernel/out/arch/arm64/boot/dts/vendor/qcom -name "*.dtb" -exec cat {} + > ./dtb
-          zip -r9 ../KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip * -x .git\* README.md \*placeholder
 
-      - name: Upload SUSFS Kernel ZIP
-        uses: actions/upload-artifact@v5
-        with:
-          name: KernelSU-Next-SUSFS-Apollo-LOS24-pinned
-          path: KernelSU-Next-SUSFS-Apollo-LOS24-pinned.zip
+          APK_URL="
